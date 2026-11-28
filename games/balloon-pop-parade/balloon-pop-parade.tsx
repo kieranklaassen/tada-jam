@@ -4,6 +4,7 @@ import type { Cartridge, CartridgeContext } from '../types'
 import { AttendedClock, Attention } from './attention'
 import { GameAudio } from './audio'
 import { BACKDROP } from './config'
+import { feelOf } from './feel'
 import { IdleLadder, type Guidance } from './guidance'
 import { ForgivingTouch, type Gesture, type Point } from './input'
 import { toWorld } from './layout'
@@ -41,7 +42,11 @@ function Mount({ ctx }: { ctx: CartridgeContext }) {
     const moment = momentFor(window.location.search)
     const sound = () => {
       if (!theatre) return
-      for (const cue of theatre.sounds) audio.play(voiceOf(cue.voice, cue.pitch, cue.gain, cue.after, cue.pace))
+      for (const cue of theatre.sounds) {
+        audio.play(voiceOf(cue.voice, cue.pitch, cue.gain, cue.after, cue.pace))
+        const felt = feelOf(cue)
+        if (felt) ctxRef.current.haptics?.play(felt)
+      }
       theatre.sounds.length = 0
     }
     // What a touch or a step changed goes to storage at once, never at the throttle: every change this game makes

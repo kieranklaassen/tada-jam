@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { CartridgeBoundary } from './CartridgeBoundary'
 import { CornerControl } from './CornerControl'
 import type { CartridgeContext, CartridgeStatus, JamGame } from './contract'
+import { createHaptics } from './haptics'
 import { PortraitOverlay } from './PortraitOverlay'
 import { AGES, readPrefs, writePrefs, type Prefs } from './prefs'
 import { createJamStorage } from './storage'
@@ -88,6 +89,10 @@ export function JamShell({ game, onExit }: { game: JamGame; onExit: () => void }
     }
   }, [storage])
 
+  const withGame = useRef(true)
+  withGame.current = attended && !parked
+  const haptics = useMemo(() => createHaptics(() => withGame.current), [])
+
   const ctx: CartridgeContext = useMemo(
     () => ({
       childNickname: 'Kaia',
@@ -99,8 +104,9 @@ export function JamShell({ game, onExit }: { game: JamGame; onExit: () => void }
       status,
       storage,
       attention: { attended: attended && !parked },
+      haptics,
     }),
-    [prefs, status, storage, attended, parked],
+    [prefs, status, storage, attended, parked, haptics],
   )
 
   const park = () => {

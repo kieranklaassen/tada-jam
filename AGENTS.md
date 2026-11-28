@@ -2,7 +2,7 @@
 
 This repo is a jam space for experimental kids' games that stay **Tada-cartridge compatible**. Every game lives in `games/<key>/` and must be portable into the Tada kid shell (`kieranklaassen/tada.computer`, `app/frontend/cartridges/<key>/`) without touching shell or contract code.
 
-The authority for cartridge mechanics is Tada's `docs/cartridges.md`. This file restates the rules that apply here and names the four allowances the jam grants on top of them. If this file and the Tada contract disagree on anything not listed under "Jam allowances", the Tada contract wins.
+The authority for cartridge mechanics is Tada's `docs/cartridges.md`. This file restates the rules that apply here and names the five allowances the jam grants on top of them. If this file and the Tada contract disagree on anything not listed under "Jam allowances", the Tada contract wins.
 
 ## Verify
 
@@ -64,13 +64,14 @@ Lessons from building Pebble Table and auditing the games after it, and what the
 
 ## Jam allowances (proposed Tada contract deltas)
 
-These come from the Pebble Table plan (`docs/plans/`) and are proposed upstream as clarifications (Δ1, Δ2, Δ4) and one amendment (Δ3). Games here may use them now. Each has a fallback that keeps the game shippable under the contract as written.
+These come from the Pebble Table plan (`docs/plans/`) and are proposed upstream as clarifications (Δ1, Δ2, Δ4), one amendment (Δ3) and one addition (Δ5, from the iPhone app's plan). Games here may use them now. Each has a fallback that keeps the game shippable under the contract as written.
 
 - **Δ1 — Calendar mirrors and hidden finds.** A world may mirror the real calendar or weather in how it looks, and may hide things a child finds by playing, provided nothing becomes available or unavailable by date, nothing counts days or finds, and nothing is dangled at the child.
 - **Δ2 — World-time events.** A creature that wanders, naps, or nibbles while the child watches is allowed when it neither rewards presence nor punishes absence, pauses while unattended, and moves nothing the child cannot get back with one tap.
 - **Δ3 — Spoken words.** Sound is synthesized by default. Short repo-committed clips may play from a same-origin URL when synthesis cannot make the sound (recorded number words are the worked case). On-device `speechSynthesis` is permitted for the same purpose. Remote URLs stay forbidden. Fallback if refused upstream: `speechSynthesis` only.
 - **Jam stack — react-three-fiber, @react-three/postprocessing, and cannon-es.** Tada's tech menu asks for raw three.js and matter.js or rapier. The jam allows react-three-fiber (plus its postprocessing wrapper) and cannon-es so 3D games can iterate fast; they are egress-free, bundled, and MIT-licensed. Porting such a game means either proposing these libraries in the Tada PR or rewriting the view layer on raw three.js (the game rules, physics wrapper, and guidance are framework-free). The allowed package list lives in `scripts/egress-check.ts`.
 - **Δ4 — Grown-up corner.** A game may keep a grown-up corner behind a deliberate hold gesture for settings a parent tunes in the moment. Its state lives in `ctx.storage`, and it never shows the child a score, log, or verdict.
+- **Δ5 — Haptics.** `ctx.haptics` may be present (today only in the iPhone app, `ios/`). A game may call `ctx.haptics?.play(kind)` with `pick`, `settle`, `bump` or `burst` when something the child did lands, with what is seen and heard at that moment. The app already answers every finger that lands, so a game adds only what comes after. Nothing is felt for a demonstration, an idle motion, praise or a call to come back, and no game depends on it. Fallback: the field is absent and nothing changes.
 
 ## The mechanic prototype lab (`lab/`)
 

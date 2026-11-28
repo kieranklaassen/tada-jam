@@ -6,6 +6,7 @@ import { GameAudio, voiceOf, type Note } from './audio'
 import { BACKDROP, TIERS } from './config'
 import { IdleLadder, type Guidance } from './guidance'
 import type { Point } from './input'
+import { feelOf } from './feel'
 import { fiveInTheBedManifest } from './manifest'
 import { makeGame, quiet, saveOf } from './game'
 import { Overlay } from './overlay'
@@ -96,7 +97,10 @@ function Mount({ ctx }: { ctx: CartridgeContext }) {
       if (!play) return
       const notes: Note[] = []
       for (const p of play.pokes.splice(0)) { view.poke(p); notes.push(...voiceOfPoke(p, turn++)) }
-      for (const e of play.game.events.splice(0)) { view.notice(e, play.game); notes.push(...voiceOfEvent(e, turn++)) }
+      for (const e of play.game.events.splice(0)) { view.notice(e, play.game); notes.push(...voiceOfEvent(e, turn++))
+        const felt = feelOf(e)
+        if (felt) ctxRef.current.haptics?.play(felt)
+      }
       for (const s of view.sounds.splice(0)) notes.push(...s)
       if (notes.length) audio.play(voiceOf(notes))
       if (play.game.changed) { play.game.changed = false; cadence.change(performance.now(), true) }

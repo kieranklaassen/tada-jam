@@ -4,6 +4,7 @@ import { DemoFrame } from './DemoFrame'
 import { demoRoute } from './demos'
 import { GameList } from './GameList'
 import { findGame, games, showcases } from './games'
+import { feel, inApp } from './haptics'
 import { JamShell } from './JamShell'
 import './harness.css'
 
@@ -25,18 +26,21 @@ function App() {
 
   // The address changes inside the tap; the page changes when the launch has grown, to wherever the address is by then.
   const pick = (hash: string) => {
+    feel('pick')
     window.history.pushState(null, '', hash)
     return () => setRoute(currentRoute())
   }
 
   const goHome = useCallback(() => {
+    feel('pick')
     window.location.hash = ''
   }, [])
 
   const game = route.view === 'play' ? findGame(route.key) : undefined
   if (game && route.view === 'play') return <JamShell key={route.key} game={game} onExit={goHome} />
   if (route.view === 'demo') return <DemoFrame key={route.key} demoKey={route.key} onExit={goHome} />
-  return <GameList games={games} showcases={showcases} onPick={(key) => pick(`#/play/${key}`)} onPickDemo={(key) => pick(demoRoute(key))} />
+  // A showcase needs a keyboard, and the app leaves its files out.
+  return <GameList games={games} showcases={inApp() ? [] : showcases} onPick={(key) => pick(`#/play/${key}`)} onPickDemo={(key) => pick(demoRoute(key))} />
 }
 
 createRoot(document.getElementById('root')!).render(
