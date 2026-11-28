@@ -43,15 +43,16 @@ jobs:
           echo "device=$device" >> "$GITHUB_ENV"
           xcodebuild test -project ios/TadaJam.xcodeproj -scheme TadaJam -destination "id=$device" -derivedDataPath ios/build -resultBundlePath ios/build/result.xcresult CODE_SIGNING_ALLOWED=NO
       - name: Pictures of the app
+        if: ${{ !cancelled() }}
         run: |
           mkdir -p pictures
           xcrun simctl boot "$device" || true
           xcrun simctl install "$device" ios/build/Build/Products/Debug-iphonesimulator/TadaJam.app
-          for route in home balloon-pop-parade mama-boot pebble-table; do
-            args=(); [ "$route" = home ] || args=(-route "#/play/$route")
+          for route in home play/balloon-pop-parade play/mama-boot play/pebble-table play/dark-garden demo/bread-day; do
+            args=(); [ "$route" = home ] || args=(-route "#/$route")
             xcrun simctl launch --terminate-running-process "$device" computer.tada.jam "${args[@]}"
             sleep 12
-            xcrun simctl io "$device" screenshot "pictures/$route.png"
+            xcrun simctl io "$device" screenshot "pictures/${route#*/}.png"
           done
       - name: A release build for a real phone compiles
         run: xcodebuild build -quiet -project ios/TadaJam.xcodeproj -scheme TadaJam -configuration Release -destination 'generic/platform=iOS' -derivedDataPath ios/build CODE_SIGNING_ALLOWED=NO

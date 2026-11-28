@@ -56,12 +56,13 @@ final class JamTests: XCTestCase {
         let keys = try gameKeys()
         XCTAssertGreaterThan(keys.count, 50)
         for key in keys {
-            _ = try await js("location.hash = ''; return true")
-            do { try await until("home before \(key)") { try await self.js("return !document.querySelector('.jam-shell')") as? Bool == true } } catch { XCTFail("\(error)"); try await home() }
+            _ = try? await js("location.hash = ''; return true")
+            do { try await until("home before \(key)", seconds: 60) { try await self.js("return !document.querySelector('.jam-shell')") as? Bool == true } } catch { XCTFail("\(error)"); try await home() }
             _ = try await js("window.wrong.length = 0; location.hash = '#/play/\(key)'; return true")
             do {
                 let drawn = "const c = document.querySelector('.jam-mount canvas, .jam-mount svg'); return !!c && c.getBoundingClientRect().width > 100"
-                try await until(key) { try await self.js(drawn) as? Bool == true }
+                // A simulator in CI draws without a GPU: a heavy game's first frame takes it far longer than the wait it needs on a phone.
+                try await until(key, seconds: 90) { try await self.js(drawn) as? Bool == true }
                 try await Task.sleep(for: .milliseconds(700))
                 let still = try await js(drawn) as? Bool
                 XCTAssertEqual(still, true, key)
@@ -79,8 +80,13 @@ final class JamTests: XCTestCase {
     func testADemoPlaysInItsFrame() async throws {
         let key = try await js("const c = await (await fetch('lab/arcade/catalog.json')).json(); return c.groups[0].demos[0].key") as? String
         _ = try await js("location.hash = '#/demo/\(try XCTUnwrap(key))'; return true")
-        try await until("the demo") {
-            try await self.js("return !!document.querySelector('iframe')?.contentDocument?.querySelector('canvas')") as? Bool == true
+        do {
+            try await until("the demo", seconds: 60) {
+                try await self.js("return !!document.querySelector('iframe')?.contentDocument?.querySelector('canvas')") as? Bool == true
+            }
+        } catch {
+            let found = try? await js("const f = document.querySelector('iframe'), d = f?.contentDocument; return JSON.stringify({ hash: location.hash, frame: f?.src ?? null, at: f ? String(f.contentWindow?.location.href) : null, state: d?.readyState, html: d?.documentElement?.outerHTML.slice(0, 1500), wrong: window.wrong })")
+            XCTFail("\(error): \(found.flatMap { $0 as? String } ?? "no answer")")
         }
     }
 
