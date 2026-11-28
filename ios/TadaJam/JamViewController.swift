@@ -7,6 +7,8 @@ final class JamViewController: UIViewController {
     private(set) var webView: WKWebView!
     private(set) var haptics: Haptics!
     private let files: BundleSchemeHandler
+    /// Done once the content rules stand and the home page was asked for.
+    private(set) var ready: Task<Void, Never>!
 
     /// Nothing the page loads may come from anywhere but the app.
     static let blockRules = #"[{"trigger":{"url-filter":"^https?://"},"action":{"type":"block"}},{"trigger":{"url-filter":"^wss?://"},"action":{"type":"block"}}]"#
@@ -56,7 +58,7 @@ final class JamViewController: UIViewController {
         landing.landed = { [weak self] in self?.fingerLanded() }
         webView.addGestureRecognizer(landing)
 
-        Task { await start() }
+        ready = Task { await start() }
     }
 
     private func start() async {
@@ -71,6 +73,7 @@ final class JamViewController: UIViewController {
 
     /// Opens the home page afresh, with the newest saves to put back.
     func load() {
+        playing = false
         let content = webView.configuration.userContentController
         content.removeAllUserScripts()
         content.addUserScript(WKUserScript(source: shim(), injectionTime: .atDocumentStart, forMainFrameOnly: false))
@@ -90,11 +93,8 @@ final class JamViewController: UIViewController {
             .replacing("haptics: HAPTICS", with: "haptics: \(haptics.supported)", maxReplacements: 1)
     }
 
-    /// Whether a game or a demo is open. Scrolling the home page is not felt.
-    var playing: Bool {
-        guard let route = webView.url?.fragment() else { return false }
-        return route.hasPrefix("/play/") || route.hasPrefix("/demo/")
-    }
+    /// Whether a game or a demo is open with the child at it: the page says so (harness/haptics.ts).
+    private(set) var playing = false
 
     private func fingerLanded() {
         if playing { haptics.touch() }
@@ -125,6 +125,8 @@ extension JamViewController: WKScriptMessageHandler {
         switch body["type"] as? String {
         case "haptic":
             if let kind = (body["kind"] as? String).flatMap(HapticKind.init) { haptics.play(kind) }
+        case "felt":
+            playing = body["on"] as? Bool == true
         case "set":
             if let key, let value = body["value"] as? String { saves.set(key, value) }
         case "remove":
@@ -152,7 +154,7 @@ extension JamViewController: WKNavigationDelegate, WKUIDelegate {
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? { nil }
 
     // No game uses the camera or the microphone, so no child is ever asked.
-    func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType, decisionHandler: @escaping (WKPermissionDecision) -> Void) {
+    func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType, decisionHandler: @escaping @MainActor (WKPermissionDecision) -> Void) {
         decisionHandler(.deny)
     }
 }

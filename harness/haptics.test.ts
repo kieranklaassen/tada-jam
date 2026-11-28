@@ -5,7 +5,7 @@ import { createHaptics, feel, inApp } from './haptics'
 
 const put = (haptics: boolean) => {
   const haptic = vi.fn()
-  vi.stubGlobal('tadaNative', { haptics, haptic })
+  vi.stubGlobal('tadaNative', { haptics, haptic, felt: vi.fn() })
   return haptic
 }
 afterEach(() => vi.unstubAllGlobals())

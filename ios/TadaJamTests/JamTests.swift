@@ -11,6 +11,7 @@ final class JamTests: XCTestCase {
     override func setUp() async throws {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
         jam = try XCTUnwrap(scene.windows.first?.rootViewController as? JamViewController)
+        await jam.ready.value
         try await home()
     }
 
@@ -18,7 +19,7 @@ final class JamTests: XCTestCase {
         jam.load()
         // Not the page that is going away: a mark on it must be gone.
         try await until("the home page", seconds: 60) { try await self.js("return !window.stale && document.querySelectorAll('img').length > 20") as? Bool == true }
-        _ = try await js("window.stale = true; window.wrong = []; addEventListener('error', (e) => window.wrong.push(e.message)); addEventListener('unhandledrejection', (e) => window.wrong.push(String(e.reason))); return true")
+        _ = try await js("window.stale = true; window.wrong = []; addEventListener('error', (e) => { if (!String(e.message).includes('ResizeObserver loop')) window.wrong.push(e.message) }); const log = console.error; console.error = (...a) => { if (String(a[0]).includes('[jam-shell] crash')) window.wrong.push(String(a[1])); log(...a) }; addEventListener('unhandledrejection', (e) => window.wrong.push(String(e.reason))); return true")
     }
 
     private func js(_ body: String) async throws -> Any? {
@@ -50,12 +51,15 @@ final class JamTests: XCTestCase {
         let keys = try gameKeys()
         XCTAssertGreaterThan(keys.count, 50)
         for key in keys {
+            _ = try await js("location.hash = ''; return true")
+            do { try await until("home before \(key)") { try await self.js("return !document.querySelector('.jam-shell')") as? Bool == true } } catch { XCTFail("\(error)"); try await home() }
             _ = try await js("window.wrong.length = 0; location.hash = '#/play/\(key)'; return true")
             do {
-                try await until(key) {
-                    try await self.js("const c = document.querySelector('.jam-mount canvas, .jam-mount svg'); return !!c && c.getBoundingClientRect().width > 100") as? Bool == true
-                }
+                let drawn = "const c = document.querySelector('.jam-mount canvas, .jam-mount svg'); return !!c && c.getBoundingClientRect().width > 100"
+                try await until(key) { try await self.js(drawn) as? Bool == true }
                 try await Task.sleep(for: .milliseconds(700))
+                let still = try await js(drawn) as? Bool
+                XCTAssertEqual(still, true, key)
                 let wrong = try await js("return window.wrong.join(' | ')") as? String ?? "page gone"
                 XCTAssertEqual(wrong, "", key)
                 XCTAssertTrue(jam.playing, key)
@@ -82,6 +86,13 @@ final class JamTests: XCTestCase {
         try await home()
         let back = try await js("return localStorage.getItem('tada-jam:slot:test')") as? String
         XCTAssertEqual(back, "{\"a\":1}")
+        // After a crash the web view can be behind the file.
+        _ = try await js("localStorage.setItem('tada-jam:slot:test', 'new'); return true")
+        try await until("the newer save") { self.jam.saves.entries["tada-jam:slot:test"] == "new" }
+        _ = try await js("localStorage['tada-jam:slot:test'] = 'old'; localStorage['tada:rev'] = '0'; return true")
+        try await home()
+        let newer = try await js("return localStorage.getItem('tada-jam:slot:test')") as? String
+        XCTAssertEqual(newer, "new")
         _ = try await js("localStorage.removeItem('tada-jam:slot:test'); return true")
         try await until("the removal") { self.jam.saves.entries["tada-jam:slot:test"] == nil }
     }

@@ -1,5 +1,6 @@
 import CoreHaptics
 import UIKit
+import UIKit.UIGestureRecognizerSubclass
 
 /// What a game can be felt as. The names are the jam's `HapticKind` (harness/haptics.ts).
 enum HapticKind: String, CaseIterable {

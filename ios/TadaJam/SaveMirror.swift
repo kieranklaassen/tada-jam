@@ -30,7 +30,9 @@ final class SaveMirror {
     }
 
     func set(_ key: String, _ value: String) {
-        guard value.utf8.count <= Self.longestValue, entries[key] != value else { return }
+        // Too long to mirror: no copy is better than an old one.
+        guard value.utf8.count <= Self.longestValue else { return remove(key) }
+        guard entries[key] != value else { return }
         entries[key] = value
         changed()
     }

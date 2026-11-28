@@ -50,10 +50,10 @@ final class SaveMirrorTests: XCTestCase {
         XCTAssertEqual(names.count, 2, "the unreadable file is kept beside the new one: \(names)")
     }
 
-    func testAValueTooLongIsRefused() {
+    func testAValueTooLongLeavesNoOldCopy() {
         let saves = SaveMirror(file: file)
         saves.set("a", "1")
         saves.set("a", String(repeating: "x", count: SaveMirror.longestValue + 1))
-        XCTAssertEqual(saves.entries["a"], "1")
+        XCTAssertNil(saves.entries["a"])
     }
 }
