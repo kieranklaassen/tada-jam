@@ -1,0 +1,66 @@
+name: iOS app
+
+# Builds the iPhone app and opens every game from it, in a simulator.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths: ['ios/**', 'harness/**', 'index.html', 'vite.config.ts', '.github/workflows/ios.yml']
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    runs-on: macos-15
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Build and test
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild -list -project ios/TadaJam.xcodeproj
+          # The newest simulator this Xcode has an SDK for.
+          sdk=$(xcrun --sdk iphonesimulator --show-sdk-version)
+          device=$(xcrun simctl list devices available -j | SDK="$sdk" python3 -c "
+          import json, os, re, sys
+          top = [int(n) for n in os.environ['SDK'].split('.')]
+          found = []
+          for runtime, devices in json.load(sys.stdin)['devices'].items():
+              version = [int(n) for n in re.findall(r'iOS-(\\d+)-(\\d+)', runtime)[0]] if 'iOS-' in runtime else None
+              if version and version <= top + [99]:
+                  found += [(version, d['udid']) for d in devices if d['name'].startswith('iPhone')]
+          print(max(found)[1])
+          ")
+          echo "device=$device" >> "$GITHUB_ENV"
+          xcodebuild test -project ios/TadaJam.xcodeproj -scheme TadaJam -destination "id=$device" -derivedDataPath ios/build -resultBundlePath ios/build/result.xcresult CODE_SIGNING_ALLOWED=NO
+      - name: Pictures of the app
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p pictures
+          xcrun simctl boot "$device" || true
+          xcrun simctl install "$device" ios/build/Build/Products/Debug-iphonesimulator/TadaJam.app
+          for route in home play/balloon-pop-parade play/mama-boot play/pebble-table play/dark-garden demo/bread-day; do
+            args=(); [ "$route" = home ] || args=(-route "#/$route")
+            xcrun simctl launch --terminate-running-process "$device" computer.tada.jam "${args[@]}"
+            sleep 12
+            xcrun simctl io "$device" screenshot "pictures/${route#*/}.png"
+          done
+      - name: A release build for a real phone compiles
+        run: xcodebuild build -quiet -project ios/TadaJam.xcodeproj -scheme TadaJam -configuration Release -destination 'generic/platform=iOS' -derivedDataPath ios/build CODE_SIGNING_ALLOWED=NO
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-app
+          path: |
+            pictures
+            ios/build/result.xcresult
+          retention-days: 14

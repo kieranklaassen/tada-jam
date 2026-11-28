@@ -27,6 +27,10 @@ The 56 demos are on the home page too, on the same shelves as the games: each st
 
 Saved state lives in the browser's `localStorage` under `tada-jam:slot:<key>`, with the same 2-second debounce, flush-on-park, flush-on-hide, and 64 KB cap the Tada server enforces. Turning the device to portrait covers the game with a wordless "turn sideways" picture.
 
+## The iPhone app
+
+`ios/` is the jam as an iPhone and iPad app: every game inside it, playable with no network, saves kept on the device, and haptics. `npm run build`, then open `ios/TadaJam.xcodeproj`. See [`ios/README.md`](ios/README.md).
+
 ## Deploy
 
 The jam is a static Vite site; `vercel.json` holds the build settings. From the repo root:

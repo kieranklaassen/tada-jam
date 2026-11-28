@@ -1,0 +1,100 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 77;
+	objects = {
+		7ADA00000000000000000100 = {isa = PBXFileSystemSynchronizedRootGroup; path = TadaJam; sourceTree = "<group>"; };
+		7ADA00000000000000000101 = {isa = PBXFileSystemSynchronizedRootGroup; path = TadaJamTests; sourceTree = "<group>"; };
+		7ADA00000000000000000102 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TadaJam.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		7ADA00000000000000000103 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TadaJamTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		7ADA00000000000000000104 = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = Info.plist; path = Config/Info.plist; sourceTree = "<group>"; };
+		7ADA00000000000000000105 = {isa = PBXGroup; children = (7ADA00000000000000000102, 7ADA00000000000000000103); name = Products; sourceTree = "<group>"; };
+		7ADA00000000000000000106 = {isa = PBXGroup; children = (7ADA00000000000000000100, 7ADA00000000000000000101, 7ADA00000000000000000104, 7ADA00000000000000000105); sourceTree = "<group>"; };
+		7ADA00000000000000000107 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		7ADA00000000000000000108 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		7ADA00000000000000000109 = {isa = PBXShellScriptBuildPhase; alwaysOutOfDate = 1; buildActionMask = 2147483647; files = (); inputPaths = (); name = "Put the jam in the app"; outputPaths = (); runOnlyForDeploymentPostprocessing = 0; shellPath = /bin/sh; shellScript = "set -e\nweb=\"${SRCROOT}/../dist\"\nif [ ! -f \"$web/index.html\" ] || [ ! -f \"$web/lab/arcade/catalog.json\" ]; then\n  echo \"error: no build to put in the app. Run 'npm run build' in the repo first.\"\n  exit 1\nfi\n# Showcases need a keyboard; the app leaves them out (harness/main.tsx).\nrsync -a --delete --exclude alien-frontier \"$web/\" \"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/web/\"\n"; };
+		7ADA00000000000000000110 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		7ADA00000000000000000111 = {isa = PBXContainerItemProxy; containerPortal = 7ADA00000000000000000001; proxyType = 1; remoteGlobalIDString = 7ADA00000000000000000010; remoteInfo = TadaJam; };
+		7ADA00000000000000000112 = {isa = PBXTargetDependency; target = 7ADA00000000000000000010; targetProxy = 7ADA00000000000000000111; };
+		7ADA00000000000000000010 = {isa = PBXNativeTarget; buildConfigurationList = 7ADA00000000000000000031; buildPhases = (7ADA00000000000000000107, 7ADA00000000000000000108, 7ADA00000000000000000109); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (7ADA00000000000000000100); name = TadaJam; productName = TadaJam; productReference = 7ADA00000000000000000102; productType = "com.apple.product-type.application"; };
+		7ADA00000000000000000020 = {isa = PBXNativeTarget; buildConfigurationList = 7ADA00000000000000000032; buildPhases = (7ADA00000000000000000110); buildRules = (); dependencies = (7ADA00000000000000000112); fileSystemSynchronizedGroups = (7ADA00000000000000000101); name = TadaJamTests; productName = TadaJamTests; productReference = 7ADA00000000000000000103; productType = "com.apple.product-type.bundle.unit-test"; };
+		7ADA00000000000000000001 = {isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 1600; TargetAttributes = {7ADA00000000000000000020 = {TestTargetID = 7ADA00000000000000000010; }; }; }; buildConfigurationList = 7ADA00000000000000000030; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base); mainGroup = 7ADA00000000000000000106; productRefGroup = 7ADA00000000000000000105; projectDirPath = ""; projectRoot = ""; targets = (7ADA00000000000000000010, 7ADA00000000000000000020); };
+		7ADA00000000000000000040 = {isa = XCBuildConfiguration; buildSettings = {
+			ALWAYS_SEARCH_USER_PATHS = NO;
+			CLANG_ENABLE_MODULES = YES;
+			IPHONEOS_DEPLOYMENT_TARGET = 17.5;
+			SDKROOT = iphoneos;
+			SWIFT_VERSION = 5.0;
+			TARGETED_DEVICE_FAMILY = "1,2";
+			GCC_C_LANGUAGE_STANDARD = gnu17;
+			ENABLE_TESTABILITY = YES;
+			ONLY_ACTIVE_ARCH = YES;
+			SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+			SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			DEBUG_INFORMATION_FORMAT = dwarf;
+		}; name = Debug; };
+		7ADA00000000000000000041 = {isa = XCBuildConfiguration; buildSettings = {
+			ALWAYS_SEARCH_USER_PATHS = NO;
+			CLANG_ENABLE_MODULES = YES;
+			IPHONEOS_DEPLOYMENT_TARGET = 17.5;
+			SDKROOT = iphoneos;
+			SWIFT_VERSION = 5.0;
+			TARGETED_DEVICE_FAMILY = "1,2";
+			GCC_C_LANGUAGE_STANDARD = gnu17;
+			SWIFT_COMPILATION_MODE = wholemodule;
+			VALIDATE_PRODUCT = YES;
+			DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+		}; name = Release; };
+		7ADA00000000000000000030 = {isa = XCConfigurationList; buildConfigurations = (7ADA00000000000000000040, 7ADA00000000000000000041); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		7ADA00000000000000000042 = {isa = XCBuildConfiguration; buildSettings = {
+			ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+			CODE_SIGN_STYLE = Automatic;
+			CURRENT_PROJECT_VERSION = 1;
+			DEVELOPMENT_TEAM = "";
+			ENABLE_USER_SCRIPT_SANDBOXING = NO;
+			GENERATE_INFOPLIST_FILE = NO;
+			INFOPLIST_FILE = Config/Info.plist;
+			LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+			MARKETING_VERSION = 0.1.0;
+			PRODUCT_BUNDLE_IDENTIFIER = computer.tada.jam;
+			PRODUCT_NAME = "$(TARGET_NAME)";
+		}; name = Debug; };
+		7ADA00000000000000000043 = {isa = XCBuildConfiguration; buildSettings = {
+			ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+			CODE_SIGN_STYLE = Automatic;
+			CURRENT_PROJECT_VERSION = 1;
+			DEVELOPMENT_TEAM = "";
+			ENABLE_USER_SCRIPT_SANDBOXING = NO;
+			GENERATE_INFOPLIST_FILE = NO;
+			INFOPLIST_FILE = Config/Info.plist;
+			LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+			MARKETING_VERSION = 0.1.0;
+			PRODUCT_BUNDLE_IDENTIFIER = computer.tada.jam;
+			PRODUCT_NAME = "$(TARGET_NAME)";
+		}; name = Release; };
+		7ADA00000000000000000031 = {isa = XCConfigurationList; buildConfigurations = (7ADA00000000000000000042, 7ADA00000000000000000043); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		7ADA00000000000000000044 = {isa = XCBuildConfiguration; buildSettings = {
+			BUNDLE_LOADER = "$(TEST_HOST)";
+			CODE_SIGN_STYLE = Automatic;
+			CURRENT_PROJECT_VERSION = 1;
+			GENERATE_INFOPLIST_FILE = YES;
+			MARKETING_VERSION = 0.1.0;
+			PRODUCT_BUNDLE_IDENTIFIER = computer.tada.jam.tests;
+			PRODUCT_NAME = "$(TARGET_NAME)";
+			TEST_HOST = "$(BUILT_PRODUCTS_DIR)/TadaJam.app/TadaJam";
+		}; name = Debug; };
+		7ADA00000000000000000045 = {isa = XCBuildConfiguration; buildSettings = {
+			BUNDLE_LOADER = "$(TEST_HOST)";
+			CODE_SIGN_STYLE = Automatic;
+			CURRENT_PROJECT_VERSION = 1;
+			GENERATE_INFOPLIST_FILE = YES;
+			MARKETING_VERSION = 0.1.0;
+			PRODUCT_BUNDLE_IDENTIFIER = computer.tada.jam.tests;
+			PRODUCT_NAME = "$(TARGET_NAME)";
+			TEST_HOST = "$(BUILT_PRODUCTS_DIR)/TadaJam.app/TadaJam";
+		}; name = Release; };
+		7ADA00000000000000000032 = {isa = XCConfigurationList; buildConfigurations = (7ADA00000000000000000044, 7ADA00000000000000000045); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+	};
+	rootObject = 7ADA00000000000000000001;
+}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { CornerControl } from './CornerControl'
 import { demoPlayerHref, findDemo, loadDemoCatalog } from './demos'
+import { feelTouches } from './haptics'
 import { PortraitOverlay } from './PortraitOverlay'
 
 // A demo in the jam's frame. The demo player is a separate page built from
@@ -9,6 +10,11 @@ import { PortraitOverlay } from './PortraitOverlay'
 // over a game, but a held finger does nothing: there is nothing to set up.
 export function DemoFrame({ demoKey, onExit }: { demoKey: string; onExit: () => void }) {
   const [name, setName] = useState<string | null>(null)
+
+  useEffect(() => {
+    feelTouches(true)
+    return () => feelTouches(false)
+  }, [])
 
   useEffect(() => {
     let alive = true

@@ -6,6 +6,7 @@ import { GameAudio, voiceOf, type Note } from './audio'
 import { BACKDROP, TIERS } from './config'
 import { IdleLadder, type Guidance } from './guidance'
 import type { Point } from './input'
+import { feelOf, shown } from './feel'
 import { fiveInTheBedManifest } from './manifest'
 import { makeGame, quiet, saveOf } from './game'
 import { Overlay } from './overlay'
@@ -92,11 +93,18 @@ function Mount({ ctx }: { ctx: CartridgeContext }) {
 
     // What happened, shown and heard. Everything one touch sets off is one voice, so that the first touch of a
     // visit is heard whole when the browser lets sound start.
+    let wasShown = false
     const tell = () => {
       if (!play) return
       const notes: Note[] = []
+      // A step that ends the bed's own showing still carries its landing.
+      const showing = wasShown
+      wasShown = shown(play.game)
       for (const p of play.pokes.splice(0)) { view.poke(p); notes.push(...voiceOfPoke(p, turn++)) }
-      for (const e of play.game.events.splice(0)) { view.notice(e, play.game); notes.push(...voiceOfEvent(e, turn++)) }
+      for (const e of play.game.events.splice(0)) { view.notice(e, play.game); notes.push(...voiceOfEvent(e, turn++))
+        const felt = showing || shown(play.game) ? null : feelOf(e)
+        if (felt) ctxRef.current.haptics?.play(felt)
+      }
       for (const s of view.sounds.splice(0)) notes.push(...s)
       if (notes.length) audio.play(voiceOf(notes))
       if (play.game.changed) { play.game.changed = false; cadence.change(performance.now(), true) }

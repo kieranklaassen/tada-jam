@@ -52,6 +52,11 @@ export type CartridgeStorage = {
   flush(): Promise<void>
 }
 
+/** What a moment can feel like in the hand. Proposed to Tada as Δ5 (AGENTS.md). */
+export const HAPTIC_KINDS = ['pick', 'settle', 'bump', 'burst'] as const
+export type HapticKind = (typeof HAPTIC_KINDS)[number]
+export type CartridgeHaptics = { play(kind: HapticKind): void }
+
 export type CartridgeContext = {
   childNickname: string
   childAge: number | null
@@ -62,6 +67,8 @@ export type CartridgeContext = {
   status: CartridgeStatus
   storage: CartridgeStorage
   attention: { attended: boolean }
+  /** Missing wherever the device or the shell cannot be felt. A game never needs it. */
+  haptics?: CartridgeHaptics
 }
 
 export type Cartridge = {

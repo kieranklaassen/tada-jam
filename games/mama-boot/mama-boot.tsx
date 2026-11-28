@@ -5,6 +5,7 @@ import { AttendedClock, Attention } from './attention'
 import { GameAudio, voiceOf } from './audio'
 import { BACKDROP, TIERS } from './config'
 import type { Guidance } from './guidance'
+import { feelOf } from './feel'
 import { mamaBootManifest } from './manifest'
 import { Music } from './music'
 import { fingerOn, openingBeats } from './opening'
@@ -85,6 +86,9 @@ function Mount({ ctx }: { ctx: CartridgeContext }) {
       // Nothing the opening round did is kept until the child has touched something.
       if (round?.active) yard.changed = 'no'
       if (yard.sounds.length > 0) {
+        // What the opening round does is not the child's doing, and is not felt.
+        const felt = round?.active ? null : feelOf(yard.sounds.map((s) => s.name))
+        if (felt) ctxRef.current.haptics?.play(felt)
         const notes = yard.sounds.flatMap((s) => notesOf(s.name, s.steps))
         yard.sounds.length = 0
         audio.play(voiceOf(notes))
