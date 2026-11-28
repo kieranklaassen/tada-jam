@@ -41,7 +41,7 @@ jobs:
           print(max(found)[1])
           ")
           echo "device=$device" >> "$GITHUB_ENV"
-          xcodebuild test -project ios/TadaJam.xcodeproj -scheme TadaJam -destination "id=$device" -derivedDataPath ios/build -resultBundlePath ios/build/result.xcresult CODE_SIGNING_ALLOWED=NO
+          xcodebuild test -quiet -project ios/TadaJam.xcodeproj -scheme TadaJam -destination "id=$device" -derivedDataPath ios/build -resultBundlePath ios/build/result.xcresult CODE_SIGNING_ALLOWED=NO
       - name: Pictures of the app
         run: |
           mkdir -p pictures

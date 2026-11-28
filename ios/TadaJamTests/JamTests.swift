@@ -23,7 +23,12 @@ final class JamTests: XCTestCase {
     }
 
     private func js(_ body: String) async throws -> Any? {
-        try await page.callAsyncJavaScript(body, arguments: [:], in: nil, contentWorld: .page)
+        // The Objective-C call under WebKit's Swift one, whose library a test bundle cannot load in an iOS 18 simulator.
+        try await withCheckedThrowingContinuation { (done: CheckedContinuation<Any?, Error>) in
+            page.__callAsyncJavaScript(body, arguments: [:], inFrame: nil, in: .page) { value, error in
+                if let error { done.resume(throwing: error) } else { done.resume(returning: value) }
+            }
+        }
     }
 
     private func until(_ what: String, seconds: Double = 20, _ met: () async throws -> Bool) async throws {
