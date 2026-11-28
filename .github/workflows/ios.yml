@@ -26,7 +26,20 @@ jobs:
       - name: Build and test
         run: |
           set -o pipefail
-          device=$(xcodebuild -showdestinations -project ios/TadaJam.xcodeproj -scheme TadaJam 2>/dev/null | grep 'platform:iOS Simulator' | grep 'name:iPhone' | sed -E 's/.*id:([0-9A-F-]+).*/\1/' | tail -1)
+          xcodebuild -version
+          xcodebuild -list -project ios/TadaJam.xcodeproj
+          # The newest simulator this Xcode has an SDK for.
+          sdk=$(xcrun --sdk iphonesimulator --show-sdk-version)
+          device=$(xcrun simctl list devices available -j | SDK="$sdk" python3 -c "
+          import json, os, re, sys
+          top = [int(n) for n in os.environ['SDK'].split('.')]
+          found = []
+          for runtime, devices in json.load(sys.stdin)['devices'].items():
+              version = [int(n) for n in re.findall(r'iOS-(\\d+)-(\\d+)', runtime)[0]] if 'iOS-' in runtime else None
+              if version and version <= top + [99]:
+                  found += [(version, d['udid']) for d in devices if d['name'].startswith('iPhone')]
+          print(max(found)[1])
+          ")
           echo "device=$device" >> "$GITHUB_ENV"
           xcodebuild test -project ios/TadaJam.xcodeproj -scheme TadaJam -destination "id=$device" -derivedDataPath ios/build -resultBundlePath ios/build/result.xcresult CODE_SIGNING_ALLOWED=NO
       - name: Pictures of the app
