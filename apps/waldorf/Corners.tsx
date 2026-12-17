@@ -32,11 +32,11 @@ export function Corners() {
 
   useEffect(() => {
     const pieces = [...host.current!.children] as HTMLCanvasElement[]
-    let corners: (Corner | null)[] = [], picture: HTMLCanvasElement | null = null, rect = new DOMRect(), laid = ''
+    let corners: (Corner | null)[] = [], picture: HTMLCanvasElement | null = null, rect = new DOMRect(), laid = '', turn = 0
 
     const lay = (scale: number) => {
       const now = `${rect.x} ${rect.y} ${rect.width} ${rect.height} ${scale}`
-      if (now === laid) return
+      if (now === laid) return false
       laid = now
       corners = cornersOf(rect)
       pieces.forEach((piece, n) => {
@@ -45,6 +45,7 @@ export function Corners() {
         piece.height = Math.ceil(box[3] * scale)
         piece.style.cssText = `left:${rect.x + box[0]}px;top:${rect.y + box[1]}px;width:${piece.width / scale}px;height:${piece.height / scale}px`
       })
+      return true
     }
 
     const stop = afterEveryFrame(() => {
@@ -53,9 +54,11 @@ export function Corners() {
       rect = picture.getBoundingClientRect()
       if (rect.width === 0 || !canBeCopied(picture)) return
       const scale = picture.width / rect.width
-      lay(scale)
+      // Two corners in one frame and the other two in the next: half the work, and too little for an eye to see.
+      const all = lay(scale)
+      turn = 1 - turn
       corners.forEach((one, n) => {
-        const pen = one && pieces[n].getContext('2d')
+        const pen = (all || n % 2 === turn) && one && pieces[n].getContext('2d')
         if (!pen) return
         pen.setTransform(scale, 0, 0, scale, -one.box[0] * scale, -one.box[1] * scale)
         drawBent(pen, picture!, scale, one)

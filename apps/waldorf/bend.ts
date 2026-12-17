@@ -99,6 +99,8 @@ const LAP = 0.75
 /** Draws the bent piece of the picture at one corner. The pen is in the picture's own points; `scale` is its pixels to a point. */
 export function drawBent(pen: CanvasRenderingContext2D, picture: HTMLCanvasElement, scale: number, { pieces, box: [x, y, w, h] }: Corner): void {
   const lap = LAP / scale
+  // Between two pieces a hair of what is under them shows. That is the game as it is now, and not the last picture of it.
+  pen.clearRect(x, y, w + 1, h + 1)
   for (const { to, bend } of pieces) {
     const mx = (to[0][0] + to[1][0] + to[2][0]) / 3, my = (to[0][1] + to[1][1] + to[2][1]) / 3
     pen.save()
