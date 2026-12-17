@@ -12,7 +12,6 @@ import { game as dressForWeather } from '../../games/dress-for-weather'
 import { game as fairyHouse } from '../../games/fairy-house'
 import { game as farmMorning } from '../../games/farm-morning'
 import { game as flowerTable } from '../../games/flower-table'
-import { game as glowPegs } from '../../games/glow-pegs'
 import { game as goodnightTeddy } from '../../games/goodnight-teddy'
 import { game as icePalace } from '../../games/ice-palace'
 import { game as lanternWalk } from '../../games/lantern-walk'
@@ -43,7 +42,6 @@ export const games: readonly JamGame[] = [
   fairyHouse,
   farmMorning,
   flowerTable,
-  glowPegs,
   goodnightTeddy,
   icePalace,
   lanternWalk,
@@ -75,7 +73,6 @@ const pictures = import.meta.glob<string>(
     '../../harness/covers/fairy-house.webp',
     '../../harness/covers/farm-morning.webp',
     '../../harness/covers/flower-table.webp',
-    '../../harness/covers/glow-pegs.webp',
     '../../harness/covers/goodnight-teddy.webp',
     '../../harness/covers/ice-palace.webp',
     '../../harness/covers/lantern-walk.webp',

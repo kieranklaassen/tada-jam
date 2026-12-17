@@ -91,19 +91,20 @@ body,
 .wall {
   position: fixed;
   inset: calc(var(--cut) / 2);
-  display: grid;
-  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
-  grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
-  gap: 12px;
+  --gap: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* A last row that is short of pictures has wider ones, so there is no hole in the wall. */
 .wall li {
   display: grid;
-  min-width: 0;
-  min-height: 0;
+  flex: 1 0 calc((100% - (var(--columns) - 1) * var(--gap)) / var(--columns) - 1px);
+  height: calc((100% - (var(--rows) - 1) * var(--gap)) / var(--rows));
 }
 
 .wall-frame {

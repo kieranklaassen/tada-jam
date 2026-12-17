@@ -90,7 +90,7 @@ These come from the Pebble Table plan (`docs/plans/`) and are proposed upstream 
 
 `apps/waldorf/` is a second build of the jam that holds only the Waldorf games, for the iPad app Abgeeckt (`ios/`, scheme `Waldorf`). It runs the games as they are in the jam's own `JamShell`; a game knows nothing of it.
 
-- **The list is `apps/waldorf/games.ts`**, one import and one cover a game. A game is on it when what is written down about its origin says Waldorf: the `basedOn` of the demo it grew from, or, for a game that never was a demo, a line in `NEVER_A_DEMO` in `games.test.ts`. That test fails when a demo that says Waldorf has a game missing here.
+- **The list is `apps/waldorf/games.ts`**, one import and one cover a game. A game is on it when what is written down about its origin says Waldorf: the `basedOn` of the demo it grew from, or, for a game that never was a demo, a line in `NEVER_A_DEMO` in `games.test.ts`. The owner took Glow Pegs out again (`LEFT_OUT`). That test fails when a demo that says Waldorf has a game missing here.
 - **Never import `harness/games.ts` or `harness/covers.ts` there.** Both take in every folder with a glob, and the whole jam would be in the app.
 - **Black and abgeeckt.** The owner asked for real Waldorf style: pure black, and corners cut off at an angle, none quite 45 degrees and no two alike. Nothing in its chrome is round. `--edge` and `--cut` in `waldorf.css` set the size of the frame. After changing either, or adding a game, look at every game inside it: nothing a finger needs may be under a corner.
 - **No words on it.** The app's name is in `ios/Config/Waldorf.xcconfig` and nowhere else.

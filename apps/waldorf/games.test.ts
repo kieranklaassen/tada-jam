@@ -5,11 +5,14 @@ import { findGame, games, keyOf, pictureOf } from './games'
 
 // The rule for the list: the repo's own word on where a game came from says
 // Waldorf. For a game that grew from one of the lab's demos the word is the
-// demo's `basedOn`. Three games never were a demo and are named here.
+// demo's `basedOn`. Three games never were a demo and are named here, and so
+// is the one the owner's "only the Waldorf games" leaves out: pegs of neon in
+// an arcade cabinet, whose demo names Waldorf for its five-note tunes alone.
 
 const ROOT = join(import.meta.dirname, '../..')
 const PROTOS = join(ROOT, 'lab/arcade/protos')
 const NEVER_A_DEMO = ['dark-garden', 'mother-holle', 'something-in-the-shoe']
+const LEFT_OUT = ['glow-pegs']
 
 const catalog = readFileSync(join(ROOT, 'lab/arcade/catalog.ts'), 'utf8')
 const grewInto = (demo: string) => catalog.match(new RegExp(`key: '${demo}',[^\\n]*\\bgame: '([^']+)'`))?.[1] ?? demo
@@ -18,8 +21,8 @@ const waldorfDemos = readdirSync(PROTOS).filter((key) => /basedOn:\s*['"`][^\n]*
 const keys = games.map(keyOf)
 
 describe('the Waldorf games', () => {
-  it('are the games of every demo made after Waldorf, and three that never were a demo', () => {
-    expect([...keys].sort()).toEqual([...waldorfDemos.map(grewInto), ...NEVER_A_DEMO].sort())
+  it('are the games of every demo made after Waldorf but one, and three that never were a demo', () => {
+    expect([...keys].sort()).toEqual([...waldorfDemos.map(grewInto).filter((key) => !LEFT_OUT.includes(key)), ...NEVER_A_DEMO].sort())
   })
 
   it('each have a picture to hang on the wall', () => {
