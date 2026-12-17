@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client'
 import '../../harness/harness.css'
 import { feel } from '../../harness/haptics'
 import { JamShell } from '../../harness/JamShell'
+import { Bend } from './Bend'
+import { gatherFrames } from './frames'
 import { findGame } from './games'
 import { Home } from './Home'
 import { cutTheCorners } from './pen'
@@ -34,13 +36,21 @@ function App() {
   const game = findGame(key)
   return (
     <>
-      {game ? <JamShell key={key} game={game} onExit={goHome} /> : <Home onOpen={open} />}
+      {game ? (
+        <>
+          <JamShell key={key} game={game} onExit={goHome} />
+          <Bend key={`${key} bent`} />
+        </>
+      ) : (
+        <Home onOpen={open} />
+      )}
       <Surround />
     </>
   )
 }
 
-// Before any game is mounted: some keep the pictures they make first.
+// Before any game is mounted: some keep the pictures they make first, or how they ask for a frame.
+gatherFrames(window)
 cutTheCorners(CanvasRenderingContext2D.prototype)
 cutTheCorners(Path2D.prototype)
 

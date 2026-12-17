@@ -11,22 +11,12 @@ function recorder(scale?: number) {
   cutTheCorners(pen)
   return { pen, told, names: () => told.map(([name]) => name) }
 }
-const area = (points: readonly (readonly [number, number])[]) => Math.abs(points.reduce((sum, [x, y], n) => { const [u, v] = points[(n + 1) % points.length]; return sum + x * v - u * y }, 0)) / 2
-const EIGHT = ['moveTo', ...Array(7).fill('lineTo'), 'closePath']
+const EIGHT = ['moveTo', ...Array(7).fill('lineTo'), 'closePath'], ARCH = Array(6).fill('lineTo')
 
-describe('what is round', () => {
-  it('a circle has eight sides, about as large as it was, and no two cuts alike', () => {
-    const points = cutArc(0, Math.PI * 2, false)!
-    expect(points).toHaveLength(8)
-    expect(area(points) / Math.PI).toBeGreaterThan(0.95)
-    expect(area(points) / Math.PI).toBeLessThan(1.08)
-    const cuts = [1, 3, 5, 7].map((n) => { const [a, b] = [points[n], points[(n + 1) % 8]]; return (Math.atan2(Math.abs(b[1] - a[1]), Math.abs(b[0] - a[0])) * 180) / Math.PI })
-    expect(cuts.every((angle) => Math.abs(angle - 45) > 0.5)).toBe(true)
-    expect(new Set(cuts.map((angle) => angle.toFixed(1))).size).toBe(4)
-  })
-
-  it('a circle drawn backwards goes backwards, so a hole stays a hole', () => {
-    expect(cutArc(0, -Math.PI * 2, true)).toEqual([...cutArc(0, Math.PI * 2, false)!].reverse())
+describe('what is built', () => {
+  it('a circle stays one, whichever way it is drawn', () => {
+    expect(cutArc(0, Math.PI * 2, false)).toBeNull()
+    expect(cutArc(0, -Math.PI * 2, true)).toBeNull()
   })
 
   it('half a circle and a quarter begin and end where the arc did', () => {
@@ -56,32 +46,39 @@ describe('what is round', () => {
 })
 
 describe('the pen', () => {
-  it('cuts a circle, and leaves a small one round, by its size on the screen', () => {
+  it('leaves a circle to the browser', () => {
+    const { pen, names } = recorder(2)
+    pen.arc(0, 0, 40, 0, Math.PI * 2)
+    pen.ellipse(0, 0, 40, 20, 0, 0, Math.PI * 2)
+    expect(names()).toEqual(['arc', 'ellipse'])
+  })
+
+  it('cuts an arch, and leaves a small one round, by its size on the screen', () => {
     vi.stubGlobal('window', { devicePixelRatio: 2 })
     const [large, small, near] = [recorder(2), recorder(2), recorder(6)]
-    large.pen.arc(0, 0, 40, 0, Math.PI * 2)
-    small.pen.arc(0, 0, 6, 0, Math.PI * 2)
-    near.pen.arc(0, 0, 6, 0, Math.PI * 2)
-    expect(large.names()).toEqual(EIGHT)
+    large.pen.arc(0, 0, 40, Math.PI, 0)
+    small.pen.arc(0, 0, 6, Math.PI, 0)
+    near.pen.arc(0, 0, 6, Math.PI, 0)
+    expect(large.names()).toEqual(ARCH)
     expect(small.names()).toEqual(['arc'])
-    expect(near.names()).toEqual(EIGHT)
+    expect(near.names()).toEqual(ARCH)
     vi.unstubAllGlobals()
   })
 
   it('cuts a kept path by its own size, and one of radius 1, which is there to be scaled', () => {
     const [unit, small] = [recorder(), recorder()]
-    unit.pen.arc(0, 0, 1, 0, Math.PI * 2)
-    small.pen.ellipse(0, 0, 5, 4, 0, 0, Math.PI * 2)
-    expect(unit.names()).toEqual(EIGHT)
+    unit.pen.arc(0, 0, 1, Math.PI, 0)
+    small.pen.ellipse(0, 0, 5, 4, 0, Math.PI, 0)
+    expect(unit.names()).toEqual(ARCH)
     expect(small.names()).toEqual(['ellipse'])
   })
 
-  it('turns an ellipse with its cuts', () => {
+  it('turns an arch with its cuts', () => {
     const { pen, told } = recorder()
-    pen.ellipse(100, 50, 40, 20, Math.PI / 2, 0, Math.PI * 2)
-    const points = told.filter(([name]) => name !== 'closePath') as [string, number, number][]
-    expect(Math.max(...points.map(([, x]) => x)) - 100).toBeCloseTo(20 * 0.97)
-    expect(Math.max(...points.map(([, , y]) => y)) - 50).toBeCloseTo(40 * 0.97)
+    pen.ellipse(100, 50, 40, 20, Math.PI / 2, 0, Math.PI)
+    const points = told as [string, number, number][]
+    expect(Math.min(...points.map(([, x]) => x))).toBeCloseTo(80)
+    expect([points[0][2], points.at(-1)![2]]).toEqual([90, 10])
   })
 
   it('draws a corner as one cut between where the round one began and ended', () => {

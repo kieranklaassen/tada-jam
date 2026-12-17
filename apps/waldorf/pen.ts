@@ -1,8 +1,8 @@
-// What is round in a game is abgeeckt in this app, like the frame round the
-// screen: a circle has eight sides, an arch three, and a rounded corner is one
-// cut. The games draw with the browser's own pen and know nothing of it, so the
-// jam's copy of them stays as it was. A line drawn by hand, a curve that is no
-// part of a circle, and what is small (a pupil, a button) keep their shape.
+// What is built is abgeeckt in this app, like the frame round the screen: an
+// arch over a door or a window has three sides, and the rounded corner of a box
+// or a board is one cut. What grew or rolls is round: a circle stays a circle.
+// The games draw with the browser's own pen and know nothing of it, so the
+// jam's copy of them stays as it was.
 
 type Pen = Pick<CanvasRenderingContext2D, 'moveTo' | 'lineTo' | 'closePath' | 'arc' | 'ellipse' | 'arcTo' | 'roundRect'> & { getTransform?: () => DOMMatrix }
 type Point = readonly [number, number]
@@ -11,20 +11,16 @@ const FULL = Math.PI * 2, NEAR = 0.02
 /** A radius of this many points on the screen, or fewer, stays round. */
 const SMALL = 11
 
-/** A circle of radius 1, cut as the home control is: no two of its cuts alike. Clockwise, as a circle is drawn. */
-const CIRCLE: readonly Point[] = [[1, -0.44], [1, 0.44], [0.4, 1], [-0.48, 1], [-1, 0.4], [-1, -0.48], [-0.4, -1], [0.48, -1]]
-/** The same area as the circle, and not the square round it. */
-const SIZE = 0.97
-/** Half of it, from its start to its end: the top of a door. */
+/** Half a circle of radius 1, from its start to its end: the top of a door. */
 const ARCH: readonly Point[] = [[1, 0], [1, 0.42], [0.46, 1], [-0.42, 1], [-1, 0.46], [-1, 0]]
 /** How far along each side the two ends of a corner's cut lie, by the corner's radius, from the top left round. */
 const CORNERS: readonly Point[] = [[0.85, 1.1], [0.9, 1.15], [0.95, 1.2], [0.9, 1.1]]
 
 /** The points an arc goes through instead, or null where it stays an arc. */
 export function cutArc(from: number, to: number, back: boolean): readonly Point[] | null {
-  if (Math.abs(to - from) >= FULL - NEAR) return (back ? [...CIRCLE].reverse() : CIRCLE).map(([x, y]) => [x * SIZE, y * SIZE])
+  if (Math.abs(to - from) >= FULL - NEAR) return null
   const sweep = ((((back ? from - to : to - from) % FULL) + FULL) % FULL), way = back ? -1 : 1, c = Math.cos(from), s = Math.sin(from)
-  // Only a half and a quarter are parts of a shape that was built round. Any other arc is a smile, a shine or a stroke.
+  // Only a half and a quarter are parts of something built. Any other arc is a smile, a shine or a stroke.
   const points = Math.abs(sweep - FULL / 2) < NEAR ? ARCH : Math.abs(sweep - FULL / 4) < NEAR ? [[1, 0], [0, 1]] as const : null
   return points && points.map(([x, y]) => [x * c - y * way * s, x * s + y * way * c])
 }
@@ -64,12 +60,12 @@ export function cutTheCorners(pen: Pen): void {
     const points = cutArc(from, to, back)
     if (!points || small(this, Math.max(rx, ry))) return ellipse.call(this, x, y, rx, ry, turn, from, to, back)
     const c = Math.cos(turn), s = Math.sin(turn)
-    through(this, points.map(([u, v]) => [x + u * rx * c - v * ry * s, y + u * rx * s + v * ry * c]), points.length === CIRCLE.length)
+    through(this, points.map(([u, v]) => [x + u * rx * c - v * ry * s, y + u * rx * s + v * ry * c]), false)
   }
   pen.arc = function (x, y, r, from, to, back = false) {
     const points = cutArc(from, to, back)
     if (!points || small(this, r)) return arc.call(this, x, y, r, from, to, back)
-    through(this, points.map(([u, v]) => [x + u * r, y + v * r]), points.length === CIRCLE.length)
+    through(this, points.map(([u, v]) => [x + u * r, y + v * r]), false)
   }
   pen.arcTo = function (x1, y1, x2, y2, r) {
     const ax = atX - x1, ay = atY - y1, bx = x2 - x1, by = y2 - y1, a = Math.hypot(ax, ay), b = Math.hypot(bx, by)

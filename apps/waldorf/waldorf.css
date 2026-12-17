@@ -153,6 +153,13 @@ body,
   background: #000;
 }
 
+/* A game's picture at a cut corner, bent round it (Bend.tsx). Under the surround and all of the shell's own. */
+.bent {
+  position: fixed;
+  z-index: 40;
+  pointer-events: none;
+}
+
 .jam-loading {
   background: #000;
   animation: none;
