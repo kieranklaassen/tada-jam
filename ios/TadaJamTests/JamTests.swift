@@ -20,10 +20,11 @@ final class JamTests: XCTestCase {
     }
 
     private func home() async throws {
+        // The page that is going away gets a mark first, also the one the app opened by itself: it can take a moment to go.
+        _ = try? await js("window.stale = true; return true")
         jam.load()
-        // Not the page that is going away: a mark on it must be gone.
         try await until("the home page", seconds: 60) { try await self.js("return !window.stale && document.querySelectorAll('img').length > 20") as? Bool == true }
-        _ = try await js("window.stale = true; window.wrong = []; window.lost = 0; addEventListener('webglcontextlost', () => { window.lost++ }, true); addEventListener('error', (e) => { if (!String(e.message).includes('ResizeObserver loop')) window.wrong.push(e.message) }); const log = console.error; console.error = (...a) => { if (String(a[0]).includes('[jam-shell] crash')) window.wrong.push(String(a[1])); log(...a) }; addEventListener('unhandledrejection', (e) => window.wrong.push(String(e.reason))); return true")
+        _ = try await js("window.wrong = []; window.lost = 0; addEventListener('webglcontextlost', () => { window.lost++ }, true); addEventListener('error', (e) => { if (!String(e.message).includes('ResizeObserver loop')) window.wrong.push(e.message) }); const log = console.error; console.error = (...a) => { if (String(a[0]).includes('[jam-shell] crash')) window.wrong.push(String(a[1])); log(...a) }; addEventListener('unhandledrejection', (e) => window.wrong.push(String(e.reason))); return true")
     }
 
     private func js(_ body: String) async throws -> Any? {
