@@ -61,11 +61,18 @@ export const games: readonly JamGame[] = [
   woolPicture,
 ]
 
-// Taken from this app and not from the jam, whose games have no cut corners: APP=waldorf npm run covers.
-const pictures = import.meta.glob<string>('./covers/*.webp', { eager: true, query: '?url', import: 'default' })
+// The first version of a game, the lab's demo it grew from, hung beside it. It plays in a frame of the lab's own page,
+// which waldorf:build builds with these demos alone (LAB_ONLY in package.json).
+export const firsts: readonly string[] = ['advent-market']
+
+// Taken from this app and not from the jam, whose games have no cut corners: APP=waldorf npm run covers. A first
+// version has none either, so its picture is the jam's (harness/covers/first/).
+const pictures = import.meta.glob<string>(['./covers/*.webp', './covers/first/*.webp'], { eager: true, query: '?url', import: 'default' })
 
 export const keyOf = (game: JamGame): string => game.cartridge.manifest.key
 
 export const pictureOf = (key: string): string | undefined => pictures[`./covers/${key}.webp`]
 
 export const findGame = (key: string): JamGame | undefined => games.find((game) => keyOf(game) === key)
+
+export const firstPictureOf = (key: string): string | undefined => pictures[`./covers/first/${key}.webp`]

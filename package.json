@@ -20,7 +20,7 @@
     "new:game": "node scripts/new-game.ts",
     "serve:lan": "npm run build && vite preview --host 0.0.0.0 --port 4173 --strictPort",
     "waldorf:dev": "vite --config apps/waldorf/vite.config.ts",
-    "waldorf:build": "vite build --config apps/waldorf/vite.config.ts",
+    "waldorf:build": "vite build --config apps/waldorf/vite.config.ts && LAB_ONLY=advent-market vite build --config lab/vite.config.ts --outDir ../dist-waldorf/lab",
     "waldorf:serve": "npm run waldorf:build && vite preview --config apps/waldorf/vite.config.ts --host 0.0.0.0 --port 4175 --strictPort",
     "covers": "node scripts/covers.mjs",
     "perf:pebble": "node scripts/pebble-perf.mjs",

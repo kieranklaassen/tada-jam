@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { defineConfig } from 'vite'
@@ -82,7 +82,13 @@ const arcadeRatings: Plugin = {
 // LAB_HIDE=key,key leaves arcade prototypes out of a build: the shell skips
 // them and their source is replaced by a stub, so a prototype that is still
 // being written cannot break the build for the finished ones.
-const hiddenKeys = (process.env.LAB_HIDE ?? '').split(',').filter(Boolean)
+// LAB_ONLY=key,key is the other way round: every prototype but these is left
+// out, and so is the first round's page. The Waldorf app builds its first
+// versions of games this way (npm run waldorf:build).
+const onlyKeys = (process.env.LAB_ONLY ?? '').split(',').filter(Boolean)
+const hiddenKeys = onlyKeys.length
+  ? readdirSync(join(import.meta.dirname, 'arcade', 'protos')).filter((key) => !onlyKeys.includes(key))
+  : (process.env.LAB_HIDE ?? '').split(',').filter(Boolean)
 const hideUnfinished: Plugin = {
   name: 'arcade-hide-unfinished',
   load(id) {
@@ -147,7 +153,7 @@ export default defineConfig({
     target: 'es2022',
     rollupOptions: {
       input: {
-        main: join(import.meta.dirname, 'index.html'),
+        ...(onlyKeys.length ? {} : { main: join(import.meta.dirname, 'index.html') }),
         arcade: join(import.meta.dirname, 'arcade', 'index.html'),
       },
     },

@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { findGame, games, keyOf, pictureOf } from './games'
+import { findGame, firstPictureOf, firsts, games, keyOf, pictureOf } from './games'
 
 // The rule for the list: the repo's own word on where a game came from says
 // Waldorf. For a game that grew from one of the lab's demos the word is the
@@ -27,7 +27,16 @@ describe('the Waldorf games', () => {
 
   it('each have a picture to hang on the wall, and no other game has one', () => {
     expect(keys.filter((key) => !pictureOf(key))).toEqual([])
-    expect(readdirSync(join(import.meta.dirname, 'covers')).sort()).toEqual(keys.map((key) => `${key}.webp`).sort())
+    expect(readdirSync(join(import.meta.dirname, 'covers')).filter((file) => file !== 'first').sort()).toEqual(keys.map((key) => `${key}.webp`).sort())
+  })
+
+  // A first version is the lab's demo of one of these games, and the build carries that demo and no other.
+  it('keep a first version only of a game on the wall, built from the lab by itself', () => {
+    expect(firsts.filter((key) => !keys.includes(key) || !existsSync(join(PROTOS, key, 'index.ts')))).toEqual([])
+    expect(firsts.filter((key) => !firstPictureOf(key))).toEqual([])
+    expect(readdirSync(join(import.meta.dirname, 'covers/first')).sort()).toEqual(firsts.map((key) => `${key}.webp`).sort())
+    const scripts = (JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as { scripts: Record<string, string> }).scripts
+    expect(scripts['waldorf:build']).toContain(`LAB_ONLY=${firsts.join(',')} vite build --config lab/vite.config.ts --outDir ../dist-waldorf/lab`)
   })
 
   it('leave the rest of the jam out', () => {
