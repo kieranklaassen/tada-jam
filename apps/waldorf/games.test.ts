@@ -31,6 +31,15 @@ describe('the Waldorf games', () => {
     expect(findGame('fruit-slicer')).toBeUndefined()
   })
 
+  // iOS can end the process that draws at any instant. A draw in the moment before the page is told throws, and the
+  // game's loop is over: an empty screen until the child goes home.
+  it('ask whether the WebGL context is lost before they draw with it', () => {
+    const drawing = keys.flatMap((key) => readdirSync(join(ROOT, 'games', key), { recursive: true, encoding: 'utf8' }).map((file) => join('games', key, file)))
+      .filter((file) => /(?<!\.test)\.tsx?$/.test(file) && readFileSync(join(ROOT, file), 'utf8').includes('renderer.render('))
+    expect(drawing.length).toBeGreaterThan(4)
+    expect(drawing.filter((file) => !readFileSync(join(ROOT, file), 'utf8').includes('isContextLost()'))).toEqual([])
+  })
+
   it('come in by name, never through a file of the jam that takes in every folder', () => {
     const seen = new Set<string>()
     const read = (file: string) => {

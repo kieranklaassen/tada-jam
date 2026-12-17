@@ -49,6 +49,8 @@ export class View {
   /** Draws one frame, and says what it cost. With no frame of the toy yet, it draws the place as it stands. */
   draw(frame: Frame | null, guide: Guide, seconds: number, tier: Tier, drawn: { drawCalls: number; triangles: number }): void {
     if (frame) this.diorama.update(frame, guide, seconds, tier)
+    // Lost before its event has come, a context hands out no shaders: the draw would throw and end the loop for good.
+    if (this.renderer.getContext().isContextLost()) return
     this.renderer.render(this.diorama.scene, this.diorama.camera)
     drawn.drawCalls = this.renderer.info.render.calls
     drawn.triangles = this.renderer.info.render.triangles

@@ -23,7 +23,7 @@ final class JamTests: XCTestCase {
         jam.load()
         // Not the page that is going away: a mark on it must be gone.
         try await until("the home page", seconds: 60) { try await self.js("return !window.stale && document.querySelectorAll('img').length > 20") as? Bool == true }
-        _ = try await js("window.stale = true; window.wrong = []; addEventListener('error', (e) => { if (!String(e.message).includes('ResizeObserver loop')) window.wrong.push(e.message) }); const log = console.error; console.error = (...a) => { if (String(a[0]).includes('[jam-shell] crash')) window.wrong.push(String(a[1])); log(...a) }; addEventListener('unhandledrejection', (e) => window.wrong.push(String(e.reason))); return true")
+        _ = try await js("window.stale = true; window.wrong = []; window.lost = 0; addEventListener('webglcontextlost', () => { window.lost++ }, true); addEventListener('error', (e) => { if (!String(e.message).includes('ResizeObserver loop')) window.wrong.push(e.message) }); const log = console.error; console.error = (...a) => { if (String(a[0]).includes('[jam-shell] crash')) window.wrong.push(String(a[1])); log(...a) }; addEventListener('unhandledrejection', (e) => window.wrong.push(String(e.reason))); return true")
     }
 
     private func js(_ body: String) async throws -> Any? {
@@ -103,11 +103,15 @@ final class JamTests: XCTestCase {
         for key in keys {
             _ = try? await js("location.hash = ''; return true")
             do { try await until("home before \(key)", seconds: 60) { try await self.js("return !document.querySelector('.jam-shell')") as? Bool == true } } catch { XCTFail("\(error)"); try await home() }
-            _ = try await js("window.wrong.length = 0; location.hash = '#/play/\(key)'; return true")
+            let start = Date()
+            _ = try await js("window.wrong.length = 0; window.lost = 0; location.hash = '#/play/\(key)'; return true")
             do {
                 let drawn = "const c = document.querySelector('.jam-mount canvas, .jam-mount svg'); return !!c && c.getBoundingClientRect().width > 100"
                 // A simulator in CI draws without a GPU: a heavy game's first frame takes it far longer than the wait it needs on a phone.
                 try await until(key, seconds: 90) { try await self.js(drawn) as? Bool == true }
+                let lost = try await js("return window.lost") as? Int ?? 0
+                // In the log of a green run too: a game that gets slow here is the next one to fail.
+                print("opened \(key) in \(String(format: "%.1f", Date().timeIntervalSince(start))) s, WebGL lost \(lost) times")
                 try await Task.sleep(for: .milliseconds(700))
                 let still = try await js(drawn) as? Bool
                 XCTAssertEqual(still, true, key)

@@ -36,22 +36,39 @@ function colorOf(pane: Pane, lit: boolean): string {
 
 function panesOnto(g: G, panes: readonly Pane[], lit: boolean): void {
   const pattern = g.createPattern(streakTile(), 'repeat')
-  for (const pane of panes) {
-    g.beginPath()
-    trace(g, pane)
-    g.fillStyle = colorOf(pane, lit)
-    g.fill()
-    if (pattern && pane.kind !== 'hedge') {
+  // A fill with a pattern is the dearest thing here, so the streaks go over many panes in one fill, not over each.
+  const together = (some: readonly Pane[]) => {
+    if (some.length === 0) return
+    const streaked = new Path2D()
+    for (const pane of some) {
+      g.beginPath()
+      trace(g, pane)
+      g.fillStyle = colorOf(pane, lit)
+      g.fill()
+      if (pane.kind !== 'hedge') trace(streaked, pane)
+    }
+    if (pattern) {
       g.globalAlpha = lit ? 0.9 : 0.34
       g.fillStyle = pattern
-      g.fill()
+      g.fill(streaked)
       g.globalAlpha = 1
     }
     g.strokeStyle = LEAD
-    g.lineWidth = pane.kind === 'hedge' ? 2.5 : pane.kind === 'path' ? 3.5 : 5
     g.lineJoin = 'round'
-    g.stroke()
+    for (const pane of some) {
+      g.beginPath()
+      trace(g, pane)
+      g.lineWidth = pane.kind === 'hedge' ? 2.5 : pane.kind === 'path' ? 3.5 : 5
+      g.stroke()
+    }
   }
+  // Over the gate the panes lie over each other, so there each is finished, lead and all, before the next.
+  let some: Pane[] = []
+  for (const pane of panes) {
+    const over = pane.kind === 'band' && pane.owner === GATE_PANE
+    if (over) { together(some); together([pane]); some = [] } else some.push(pane)
+  }
+  together(some)
   // Solder where the leads meet, and a thin light along it.
   g.fillStyle = lit ? 'rgba(255,255,255,0.16)' : 'rgba(150,160,220,0.1)'
   for (const pane of panes) if (pane.kind === 'band') { const p = pane.points[0]; g.beginPath(); g.ellipse(p.x, p.y, 3, 2.4, 0.5, 0, 7); g.fill() }

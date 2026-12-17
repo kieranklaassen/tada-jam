@@ -445,7 +445,8 @@ export class CastleView {
     this.halos.instanceMatrix.needsUpdate = true
     ;(this.halos.material as THREE.MeshBasicMaterial).opacity = 0.13 * glow
 
-    this.renderer.render(this.scene, this.camera)
+    // Lost before its event has come, a context hands out no shaders: the draw would throw and end the loop for good.
+    if (!this.renderer.getContext().isContextLost()) this.renderer.render(this.scene, this.camera)
     return { drawCalls: this.renderer.info.render.calls, triangles: this.renderer.info.render.triangles }
   }
 

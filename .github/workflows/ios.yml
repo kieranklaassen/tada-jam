@@ -27,9 +27,11 @@ jobs:
             artifact: ios-app
           - scheme: Waldorf
             build: waldorf:build
-            kind: iPad
+            # The smallest screen, where a cut corner takes most of the picture. A 13-inch one has 1.7 times the pixels,
+            # and the runner, which draws without a GPU, shut that simulator down.
+            kind: iPad mini
             bundle: computer.tada.waldorf
-            pictures: home play/dark-garden play/bread-day play/lantern-walk play/mother-holle play/block-castle
+            pictures: home play/bread-day play/lantern-walk play/mother-holle play/block-castle play/dark-garden
             artifact: waldorf-ipad-app
     runs-on: macos-15
     timeout-minutes: 75

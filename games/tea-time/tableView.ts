@@ -161,8 +161,13 @@ export class TableView implements Stage {
   /** The bare table, before the slot has been read: the cloth, the wall and the gate, and nothing on them. */
   blank(): { drawCalls: number; triangles: number } {
     this.potRoot.visible = false
+    return this.render()
+  }
+
+  private render(): { drawCalls: number; triangles: number } {
     this.renderer.info.reset()
-    this.renderer.render(this.scene, this.camera)
+    // Lost before its event has come, a context hands out no shaders: the draw would throw and end the loop for good.
+    if (!this.renderer.getContext().isContextLost()) this.renderer.render(this.scene, this.camera)
     return { drawCalls: this.renderer.info.render.calls, triangles: this.renderer.info.render.triangles }
   }
 
@@ -729,9 +734,7 @@ export class TableView implements Stage {
     const lid = this.lid.getWorldPosition(this.lidTop)
     if (this.guide.update(dt, guidance, this.shown(world, pot, hint), spout, lid.setY(lid.y + POT.height)) && hint) this.nudge(hint.on, 0.07)
 
-    this.renderer.info.reset()
-    this.renderer.render(this.scene, this.camera)
-    return { drawCalls: this.renderer.info.render.calls, triangles: this.renderer.info.render.triangles }
+    return this.render()
   }
 
   /** What the guide marks and where the ghost hand goes, from the game's hint. */
