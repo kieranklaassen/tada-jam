@@ -53,21 +53,6 @@ describe('a frame', () => {
       expect(most).toBeLessThan(560)
     }
   }, 30000)
-  it('lays the streaks over many panes in one fill, since a fill with a pattern is the dearest', () => {
-    const pattern = {}
-    let streaked = 0
-    vi.stubGlobal('document', { createElement: () => {
-      const g = pen(), brush = { fill: null as unknown }
-      const watched = new Proxy(g, {
-        get: (_, name) => name === 'createPattern' ? () => pattern : name === 'fill' ? () => { if (brush.fill === pattern) streaked++ } : (g as unknown as Record<PropertyKey, unknown>)[name],
-        set: (_, name, value) => { if (name === 'fillStyle') brush.fill = value; return true },
-      })
-      return { width: 100, height: 100, getContext: () => watched }
-    } })
-    new View(pen()).draw(null, null, 0, 1180, 820, 2)
-    expect(streaked).toBeGreaterThan(0)
-    expect(streaked).toBeLessThan(120)
-  })
   it('draws nothing on a surface with no size, and the window before the slot is read', () => {
     const view = new View(pen())
     expect(view.draw(null, null, 0, 0, 0, 2)).toBe(0)

@@ -7,7 +7,7 @@ type Make = (width: number, height: number) => HTMLCanvasElement
 const browser: Make = (width, height) => Object.assign(document.createElement('canvas'), { width, height })
 let make: Make = browser
 /** A test hands in canvases of its own, and null takes them back. */
-export function useCanvases(other: Make | null): void { make = other ?? browser }
+export function useCanvases(other: Make | null): void { make = other ?? browser; aside = null }
 export const canvas = (w: number, h: number): HTMLCanvasElement => make(Math.max(1, Math.ceil(w)), Math.max(1, Math.ceil(h)))
 
 /** Dark, middle, light: a metal's three tones. The brightest facets go to near white. */
@@ -55,6 +55,32 @@ export function stream(seed: number): () => number {
 export type Box = readonly [number, number, number, number]
 export const LIGHTS = 3
 
+let aside: HTMLCanvasElement | null = null
+/** Lays on `ctx` what `paint` draws, cut to `path`. It is cut once, when it is whole, and not facet by facet: the shop opens on thousands of them. */
+function within(ctx: Ctx, path: Path2D, [x, y, w, h]: Box, paint: (on: Ctx) => void): void {
+  const m = ctx.getTransform(), corners = [[x, y], [x + w, y], [x, y + h], [x + w, y + h]]
+  const across = corners.map(([a, b]) => m.a * a + m.c * b + m.e), down = corners.map(([a, b]) => m.b * a + m.d * b + m.f)
+  // Whole pixels of `ctx`, so that it lies there as sharp as if it was drawn there.
+  const left = Math.max(0, Math.floor(Math.min(...across))), top = Math.max(0, Math.floor(Math.min(...down)))
+  const wide = Math.min(ctx.canvas.width, Math.ceil(Math.max(...across))) - left, high = Math.min(ctx.canvas.height, Math.ceil(Math.max(...down))) - top
+  if (wide <= 0 || high <= 0) return
+  if (!aside || aside.width < wide || aside.height < high) aside = canvas(Math.max(wide, aside?.width ?? 0), Math.max(high, aside?.height ?? 0))
+  const on = aside.getContext('2d')!
+  on.save()
+  on.clearRect(0, 0, aside.width, aside.height)
+  on.setTransform(m.a, m.b, m.c, m.d, m.e - left, m.f - top)
+  paint(on)
+  on.globalCompositeOperation = 'destination-in'
+  on.globalAlpha = 1
+  on.fillStyle = '#000'
+  on.fill(path)
+  on.restore()
+  ctx.save()
+  ctx.setTransform(1, 0, 0, 1, 0, 0)
+  ctx.drawImage(aside, 0, 0, wide, high, left, top, wide, high)
+  ctx.restore()
+}
+
 /** Fills `path` with facets. `light` is which of the lights; `size` the middle facet's width; `round` how strongly it is lit as a swelling shape. */
 export function foil(ctx: Ctx, path: Path2D, [x, y, w, h]: Box, metal: Metal, o: { seed: number; light?: number; size?: number; round?: number; edge?: number } ): void {
   const { seed, light = 0, size = 22, round = 0.42, edge = 2.6 } = o
@@ -65,33 +91,33 @@ export function foil(ctx: Ctx, path: Path2D, [x, y, w, h]: Box, metal: Metal, o:
     py.push(y + (r - 0.5 + (rand() - 0.5) * 0.85) * size)
   }
   const a = light * 2.1 - 2.2, lx = Math.cos(a), ly = Math.sin(a)
-  ctx.save()
-  ctx.clip(path)
-  ctx.lineWidth = 0.7
-  const tri = (i: number, j: number, k: number): void => {
-    const nx = rand() * 2 - 1, ny = rand() * 2 - 1
-    const v = ((py[i] + py[j] + py[k]) / 3 - y) / h
-    const b = 0.44 + (nx * lx + ny * ly) * 0.36 + (0.46 - v) * round
-    ctx.fillStyle = ctx.strokeStyle = shade(metal, b)
-    ctx.beginPath()
-    ctx.moveTo(px[i], py[i]); ctx.lineTo(px[j], py[j]); ctx.lineTo(px[k], py[k])
-    ctx.closePath()
-    ctx.fill()
-    ctx.stroke()
-  }
-  const n = cols + 1
-  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-    const i = r * n + c
-    if (rand() < 0.5) { tri(i, i + 1, i + n); tri(i + 1, i + n + 1, i + n) } else { tri(i, i + 1, i + n + 1); tri(i, i + n + 1, i + n) }
-  }
-  ctx.lineJoin = 'round'
-  // The turned-under edge, and a lit rim along the top of it.
-  ctx.strokeStyle = metal[0]
-  ctx.globalAlpha = 0.3
-  ctx.lineWidth = Math.min(18, h * 0.22)
-  ctx.translate(0, -h * 0.04)
-  ctx.stroke(path)
-  ctx.restore()
+  within(ctx, path, [x - size, y - size, w + 2 * size, h + 2 * size], (on) => {
+    on.lineWidth = 0.7
+    const tri = (i: number, j: number, k: number): void => {
+      const nx = rand() * 2 - 1, ny = rand() * 2 - 1
+      const v = ((py[i] + py[j] + py[k]) / 3 - y) / h
+      const b = 0.44 + (nx * lx + ny * ly) * 0.36 + (0.46 - v) * round
+      on.fillStyle = on.strokeStyle = shade(metal, b)
+      on.beginPath()
+      on.moveTo(px[i], py[i]); on.lineTo(px[j], py[j]); on.lineTo(px[k], py[k])
+      on.closePath()
+      on.fill()
+      on.stroke()
+    }
+    const n = cols + 1
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const i = r * n + c
+      if (rand() < 0.5) { tri(i, i + 1, i + n); tri(i + 1, i + n + 1, i + n) } else { tri(i, i + 1, i + n + 1); tri(i, i + n + 1, i + n) }
+    }
+    on.lineJoin = 'round'
+    // The turned-under edge, and a lit rim along the top of it.
+    on.strokeStyle = metal[0]
+    on.globalAlpha = 0.3
+    on.lineWidth = Math.min(18, h * 0.22)
+    on.translate(0, -h * 0.04)
+    on.stroke(path)
+    on.translate(0, h * 0.04)
+  })
   if (edge > 0) {
     ctx.strokeStyle = metal[0]
     ctx.lineWidth = edge

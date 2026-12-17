@@ -110,9 +110,12 @@ final class JamTests: XCTestCase {
                 let drawn = "const c = document.querySelector('.jam-mount canvas, .jam-mount svg'); return !!c && c.getBoundingClientRect().width > 100"
                 // A simulator in CI draws without a GPU: a heavy game's first frame takes it far longer than the wait it needs on a phone.
                 try await until(key, seconds: 90) { try await self.js(drawn) as? Bool == true }
+                let opened = Date().timeIntervalSince(start)
+                // A pixel read back comes after all that was drawn. Without it a game that draws for long passes, and the next one waits for it and fails.
+                _ = try await js("const g = document.createElement('canvas').getContext('2d'); g.fillRect(0, 0, 1, 1); return g.getImageData(0, 0, 1, 1).data[3]")
                 let lost = try await js("return window.lost") as? Int ?? 0
                 // In the log of a green run too: a game that gets slow here is the next one to fail.
-                print("opened \(key) in \(String(format: "%.1f", Date().timeIntervalSince(start))) s, WebGL lost \(lost) times")
+                print("opened \(key) in \(String(format: "%.1f", opened)) s, drawn in \(String(format: "%.1f", Date().timeIntervalSince(start))) s, WebGL lost \(lost) times")
                 try await Task.sleep(for: .milliseconds(700))
                 let still = try await js(drawn) as? Bool
                 XCTAssertEqual(still, true, key)
