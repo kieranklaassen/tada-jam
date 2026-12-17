@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import '../../harness/harness.css'
 import { feel } from '../../harness/haptics'
 import { JamShell } from '../../harness/JamShell'
-import { Bend } from './Bend'
+import { Corners } from './Corners'
 import { gatherFrames } from './frames'
 import { findGame } from './games'
 import { Home } from './Home'
@@ -39,7 +39,7 @@ function App() {
       {game ? (
         <>
           <JamShell key={key} game={game} onExit={goHome} />
-          <Bend key={`${key} bent`} />
+          <Corners key={`${key} bent`} />
         </>
       ) : (
         <Home onOpen={open} />

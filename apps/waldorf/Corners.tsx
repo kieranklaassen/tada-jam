@@ -27,7 +27,7 @@ function cornersOf(rect: DOMRect): (Corner | null)[] {
   })
 }
 
-export function Bend() {
+export function Corners() {
   const host = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
