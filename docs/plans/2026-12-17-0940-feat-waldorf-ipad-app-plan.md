@@ -35,14 +35,15 @@ The jam's app shows more than eighty games and the first versions of most of the
 
 ### Requirements
 
-- R1. The app holds the 27 games of the list in KTD3. No other game, no demo and no showcase is in its files.
+- R1. The app holds the 27 games of the list in KTD3, and the 24 demos that grew into one of them. No other game, no other demo and no showcase is in its files. (changed 2026-12-17, user-directed: "i want also the old one", "all the games also the old ones")
 - R2. The home page shows every one of them at once on an iPad in landscape, with no scrolling, no words and no choice to make first. It works for a child who cannot read.
 - R3. The name a person sees comes from one line in one file.
 - R4. The surround is pure black, so it runs on into the iPad's own bezel. The corners are cut at an angle, not quite 45 degrees and not all alike. Nothing in the app's own chrome is round.
 - R5. The surround is there on the home page, while a game opens, and in every game. It covers nothing a child has to touch or see in any of them.
 - R6. The app runs on iPad only. It plays with no network and keeps its saves apart from the jam's app.
 - R7. The jam's own build, its app and every game stay as they are.
-- R8. What is round inside a game is cut to straight sides like the frame, in this app only. The jam's games stay as they are. (added 2026-12-17, user-directed: "in the games make the rounded stuff look like the iPad")
+- R8. What is round inside a game is cut to straight sides like the frame, in this app only. The jam's games stay as they are. (added 2026-12-17, user-directed: "in the games make the rounded stuff look like the iPad") Changed the same day, user-directed: "round is ok, not all have to be abgeeckt". Arches and rounded corners stay cut; full circles and the solids of the 3D games are round again.
+- R9. A game's picture goes around the cut corners and is not cut off at them, and a touch there lands on what is seen. (added 2026-12-17, user-directed: "elements in the game should go around the edges, now it's a hard cut")
 
 ### Scope Boundaries
 

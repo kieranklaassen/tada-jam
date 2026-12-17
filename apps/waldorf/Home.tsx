@@ -5,7 +5,9 @@ import { games, keyOf, pictureOf } from './games'
 // Every game at once, as a picture of itself in a frame with cut corners. There
 // are no words and nothing to choose first: a child points at a picture.
 
-const COLUMNS = 7
+/** Two walls in one: the games over their first versions, both in full rows. */
+const columns = (key: string) => (key.startsWith('old-') ? 8 : 9)
+const ROWS = Math.ceil(games.reduce((rows, game) => rows + 1 / columns(keyOf(game)), 0) - 0.001)
 
 /**
  * A frame's four cuts, as a clip path. Each is a little longer one way than the
@@ -21,12 +23,12 @@ export function cuts(place: number): string {
 export function Home({ onOpen }: { onOpen: Open }) {
   const launch = useLaunch(onOpen, '0px')
   return (
-    <ul className="wall" style={{ '--columns': COLUMNS, '--rows': Math.ceil(games.length / COLUMNS) } as CSSProperties}>
+    <ul className="wall" style={{ '--rows': ROWS } as CSSProperties}>
       {games.map((game, place) => {
         const key = keyOf(game)
         const cut = { clipPath: cuts(place) }
         return (
-          <li key={key}>
+          <li key={key} style={{ '--columns': columns(key) } as CSSProperties}>
             <button type="button" className="wall-frame" data-game={key} aria-label={game.cartridge.manifest.name} style={cut} onClick={(event) => launch(key, event.currentTarget.firstElementChild as HTMLElement)}>
               <span className="wall-picture" style={cut}>
                 <img src={pictureOf(key)} alt="" draggable={false} />

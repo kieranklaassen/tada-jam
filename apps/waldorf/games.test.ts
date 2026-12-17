@@ -19,10 +19,12 @@ const grewInto = (demo: string) => catalog.match(new RegExp(`key: '${demo}',[^\\
 
 const waldorfDemos = readdirSync(PROTOS).filter((key) => /basedOn:\s*['"`][^\n]*waldorf/i.test(readFileSync(join(PROTOS, key, 'index.ts'), 'utf8')))
 const keys = games.map(keyOf)
+// The demos themselves, which the owner asked for beside the games they became.
+const old = waldorfDemos.filter((key) => !LEFT_OUT.includes(key)).map((key) => `old-${key}`)
 
 describe('the Waldorf games', () => {
-  it('are the games of every demo made after Waldorf but one, and three that never were a demo', () => {
-    expect([...keys].sort()).toEqual([...waldorfDemos.map(grewInto).filter((key) => !LEFT_OUT.includes(key)), ...NEVER_A_DEMO].sort())
+  it('are the games of every demo made after Waldorf but one, those demos as they were, and three games that never were a demo', () => {
+    expect([...keys].sort()).toEqual([...waldorfDemos.map(grewInto).filter((key) => !LEFT_OUT.includes(key)), ...NEVER_A_DEMO, ...old].sort())
   })
 
   it('each have a picture to hang on the wall, and no other game has one', () => {
@@ -38,7 +40,7 @@ describe('the Waldorf games', () => {
   // iOS can end the process that draws at any instant. A draw in the moment before the page is told throws, and the
   // game's loop is over: an empty screen until the child goes home.
   it('ask whether the WebGL context is lost before they draw with it', () => {
-    const drawing = keys.flatMap((key) => readdirSync(join(ROOT, 'games', key), { recursive: true, encoding: 'utf8' }).map((file) => join('games', key, file)))
+    const drawing = keys.filter((key) => !old.includes(key)).flatMap((key) => readdirSync(join(ROOT, 'games', key), { recursive: true, encoding: 'utf8' }).map((file) => join('games', key, file)))
       .filter((file) => /(?<!\.test)\.tsx?$/.test(file) && readFileSync(join(ROOT, file), 'utf8').includes('renderer.render('))
     expect(drawing.length).toBeGreaterThan(4)
     expect(drawing.filter((file) => !readFileSync(join(ROOT, file), 'utf8').includes('isContextLost()'))).toEqual([])

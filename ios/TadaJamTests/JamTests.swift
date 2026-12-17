@@ -51,11 +51,12 @@ final class JamTests: XCTestCase {
 
     private let repo = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../..").standardizedFileURL
 
-    /// The simulator reads the Mac's disk, so the games are the repo's own: every folder, or the Waldorf app's list.
+    /// The simulator reads the Mac's disk, so the games are the repo's own: every folder, or the pictures on the Waldorf app's wall.
     private func gameKeys() throws -> [String] {
         #if WALDORF
-        let list = try String(contentsOf: repo.appending(path: "apps/waldorf/games.ts"), encoding: .utf8)
-        return list.matches(of: #/from '\.\./\.\./games/([a-z0-9-]+)'/#).map { String($0.1) }
+        // games.test.ts holds the pictures on its wall to its list of games.
+        return try FileManager.default.contentsOfDirectory(atPath: repo.appending(path: "apps/waldorf/covers").path)
+            .filter { $0.hasSuffix(".webp") }.map { String($0.dropLast(5)) }.sorted()
         #else
         return try FileManager.default.contentsOfDirectory(at: repo.appending(path: "games"), includingPropertiesForKeys: nil)
             .filter { FileManager.default.fileExists(atPath: $0.appending(path: "index.ts").path) }
