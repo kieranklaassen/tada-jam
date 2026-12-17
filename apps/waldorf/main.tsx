@@ -1,4 +1,4 @@
-import { StrictMode, useCallback, useEffect, useState } from 'react'
+import { StrictMode, useCallback, useEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import '../../harness/harness.css'
 import { feel } from '../../harness/haptics'
@@ -8,6 +8,7 @@ import { gatherFrames } from './frames'
 import { findGame } from './games'
 import { Home } from './Home'
 import { cutTheCorners } from './pen'
+import { soften, soundsLike } from './sound'
 import { Surround } from './Surround'
 import './waldorf.css'
 
@@ -34,6 +35,8 @@ function App() {
   }, [])
 
   const game = findGame(key)
+  // Before the game under it is mounted.
+  useMemo(() => soundsLike(key), [key])
   return (
     <>
       {game ? (
@@ -53,6 +56,7 @@ function App() {
 gatherFrames(window)
 cutTheCorners(CanvasRenderingContext2D.prototype)
 cutTheCorners(Path2D.prototype)
+soften()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -33,7 +33,7 @@ Saved state lives in the browser's `localStorage` under `tada-jam:slot:<key>`, w
 
 ## Abgeeckt, the Waldorf games on an iPad
 
-`apps/waldorf/` holds the 27 games made after Waldorf handwork, festivals and tales, the first versions of 24 of them, and nothing else of the jam. Its home page is all of them at once, as pictures in cut-cornered frames on black, and a black frame with its corners cut off stays around every game. A game's picture bends around those corners, and its arches and rounded corners are cut too, in this app only. `npm run waldorf:serve` builds it and serves it on your LAN at port 4175; `npm run waldorf:dev` is the dev server. The iPad app is the scheme `Waldorf` in the same Xcode project: `npm run waldorf:build`, then see [`ios/README.md`](ios/README.md).
+`apps/waldorf/` holds the 27 games made after Waldorf handwork, festivals and tales, the first versions of 24 of them, and nothing else of the jam. Its home page is all of them at once, as pictures in cut-cornered frames on black, and a black frame with its corners cut off stays around every game. A game's picture bends around those corners, and its arches and rounded corners are cut too, in this app only. So is the sound its own: soft instruments on five notes, and a quiet tune under every game. `npm run waldorf:serve` builds it and serves it on your LAN at port 4175; `npm run waldorf:dev` is the dev server. The iPad app is the scheme `Waldorf` in the same Xcode project: `npm run waldorf:build`, then see [`ios/README.md`](ios/README.md).
 
 ## Deploy
 

@@ -44,6 +44,7 @@ The jam's app shows more than eighty games and the first versions of most of the
 - R7. The jam's own build, its app and every game stay as they are.
 - R8. What is round inside a game is cut to straight sides like the frame, in this app only. The jam's games stay as they are. (added 2026-12-17, user-directed: "in the games make the rounded stuff look like the iPad") Changed the same day, user-directed: "round is ok, not all have to be abgeeckt". Arches and rounded corners stay cut; full circles and the solids of the 3D games are round again.
 - R9. A game's picture goes around the cut corners and is not cut off at them, and a touch there lands on what is seen. (added 2026-12-17, user-directed: "elements in the game should go around the edges, now it's a hard cut")
+- R10. Every game sounds soft and pentatonic, on instruments made with live-mix or recorded and free to use, with quiet music under it. The jam's sound stays as it is. (added 2026-12-17, user-directed: "they are too harsh, maybe more soft, pentatonic, use live-mix for all the Waldorf games, soft and maybe some open source samples")
 
 ### Scope Boundaries
 
@@ -117,6 +118,6 @@ No new game and no change to a game's look. No App Store submission. Nothing on 
 
 ## Definition of Done
 
-- R1 to R8 hold, and both CI workflows are green.
+- R1 to R10 hold, and both CI workflows are green.
 - The pull request says what was not checked on a real iPad.
 - Nothing tried and dropped is left in the diff.
