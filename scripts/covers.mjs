@@ -13,7 +13,7 @@
 //
 // Covers land in harness/covers/<key>.webp. They are the jam's own, outside
 // games/, so a game's folder still ports to Tada as it is.
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { readdirSync, writeFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 
 const base = process.env.BASE ?? 'http://localhost:4173'
@@ -27,16 +27,24 @@ const folders = (path) => readdirSync(new URL(path, import.meta.url), { withFile
 const asked = process.argv.slice(2)
 const FIRST = 'first/'
 const named = asked.flatMap((arg) => (arg === FIRST ? folders('../lab/arcade/protos/').map((key) => FIRST + key) : [arg]))
-const all = () => (WALDORF ? [...readFileSync(new URL('../apps/waldorf/games.ts', import.meta.url), 'utf8').matchAll(/games\/([a-z0-9-]+)'/g)].map(([, key]) => key) : [...folders('../games/'), ...folders('../showcases/')])
-const jobs = (named.length ? named : all()).map((arg) => {
-  const [key, seconds] = arg.split('@')
-  return { key, seconds: Number(seconds) || SECONDS }
-})
+const all = () => [...folders('../games/'), ...folders('../showcases/')]
 
 const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
 // A second page shrinks and encodes, so no image library is needed.
 const encoder = await (await browser.newContext()).newPage()
 let failed = 0
+
+// The Waldorf app's games are the frames on its wall.
+async function onTheWall() {
+  await encoder.goto(base)
+  await encoder.waitForSelector('[data-game]')
+  return encoder.$$eval('[data-game]', (frames) => frames.map((frame) => frame.dataset.game))
+}
+
+const jobs = (named.length ? named : WALDORF ? await onTheWall() : all()).map((arg) => {
+  const [key, seconds] = arg.split('@')
+  return { key, seconds: Number(seconds) || SECONDS }
+})
 
 async function take({ key, seconds }) {
   const context = await browser.newContext({ viewport: VIEW, deviceScaleFactor: 1 })

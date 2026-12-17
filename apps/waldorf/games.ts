@@ -1,4 +1,5 @@
-// The Waldorf games: every game whose origin in this repo says so, and no other.
+// The Waldorf games: every game whose origin in this repo says so, the first
+// version of each that had one, and no other.
 // They are named one by one, so nothing else of the jam gets into the build.
 // games.test.ts holds the list to that rule.
 import type { JamGame } from '../../harness/contract'
@@ -29,6 +30,7 @@ import { game as treetopVillage } from '../../games/treetop-village'
 import { game as washDay } from '../../games/wash-day'
 import { game as wetPaint } from '../../games/wet-paint'
 import { game as woolPicture } from '../../games/wool-picture'
+import { oldGames } from './old'
 
 // In the order they hang on the wall.
 export const games: readonly JamGame[] = [
@@ -59,6 +61,7 @@ export const games: readonly JamGame[] = [
   washDay,
   wetPaint,
   woolPicture,
+  ...oldGames,
 ]
 
 // Taken from this app and not from the jam, whose games have no cut corners: APP=waldorf npm run covers.
