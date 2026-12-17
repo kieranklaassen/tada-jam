@@ -40,6 +40,10 @@ jobs:
         run: npm run build
       - name: Egress check (built assets)
         run: npm run egress:built
+      - name: Build the Waldorf games (the iPad app's pack)
+        run: npm run waldorf:build
+      - name: Egress check (the Waldorf games' built assets)
+        run: npm run egress:waldorf
       - name: Education pack check (built assets)
         run: npm run education:built
 

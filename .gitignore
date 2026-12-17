@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-waldorf/
 coverage/
 .DS_Store
 *.log

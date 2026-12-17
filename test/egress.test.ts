@@ -1,4 +1,6 @@
-import { dirname, resolve } from 'node:path'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { scanGameSource, scanTree, scanUrls } from '../scripts/egress-check.ts'
@@ -48,6 +50,16 @@ describe('egress scanner', () => {
 
   it('allows on-device speech synthesis (jam allowance for spoken number words)', () => {
     expect(scanGameSource('window.speechSynthesis.speak(utterance)', 'games/x/x.ts')).toEqual([])
+  })
+
+  it('reads the source of the apps, and the built folder it is given', () => {
+    const repo = mkdtempSync(join(tmpdir(), 'egress-'))
+    mkdirSync(join(repo, 'apps/x'), { recursive: true })
+    mkdirSync(join(repo, 'dist-x'))
+    writeFileSync(join(repo, 'apps/x/main.tsx'), "const a = 'https://cdn.example.com/a.js'")
+    writeFileSync(join(repo, 'dist-x/index.js'), "const b = 'https://cdn.example.com/b.js'")
+    expect(scanTree(repo, { built: true, dist: 'dist-x' }).map((f) => f.file)).toEqual(['apps/x/main.tsx', 'dist-x/index.js'])
+    rmSync(repo, { recursive: true })
   })
 
   it('passes on this repository', () => {

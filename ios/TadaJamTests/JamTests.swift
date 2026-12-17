@@ -1,6 +1,10 @@
 import WebKit
 import XCTest
+#if WALDORF
+@testable import Waldorf
+#else
 @testable import TadaJam
+#endif
 
 /// The app itself, running in the simulator with the real build inside it.
 @MainActor
@@ -16,10 +20,11 @@ final class JamTests: XCTestCase {
     }
 
     private func home() async throws {
+        // The page that is going away gets a mark first, also the one the app opened by itself: it can take a moment to go.
+        _ = try? await js("window.stale = true; return true")
         jam.load()
-        // Not the page that is going away: a mark on it must be gone.
         try await until("the home page", seconds: 60) { try await self.js("return !window.stale && document.querySelectorAll('img').length > 20") as? Bool == true }
-        _ = try await js("window.stale = true; window.wrong = []; addEventListener('error', (e) => { if (!String(e.message).includes('ResizeObserver loop')) window.wrong.push(e.message) }); const log = console.error; console.error = (...a) => { if (String(a[0]).includes('[jam-shell] crash')) window.wrong.push(String(a[1])); log(...a) }; addEventListener('unhandledrejection', (e) => window.wrong.push(String(e.reason))); return true")
+        _ = try await js("window.wrong = []; window.lost = 0; addEventListener('webglcontextlost', () => { window.lost++ }, true); addEventListener('error', (e) => { if (!String(e.message).includes('ResizeObserver loop')) window.wrong.push(e.message) }); const log = console.error; console.error = (...a) => { if (String(a[0]).includes('[jam-shell] crash')) window.wrong.push(String(a[1])); log(...a) }; addEventListener('unhandledrejection', (e) => window.wrong.push(String(e.reason))); return true")
     }
 
     private func js(_ body: String) async throws -> Any? {
@@ -44,25 +49,73 @@ final class JamTests: XCTestCase {
         var description: String { "never came: \(what)" }
     }
 
-    /// The simulator reads the Mac's disk, so the games are the repo's own folders.
+    private let repo = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../..").standardizedFileURL
+
+    /// The simulator reads the Mac's disk, so the games are the repo's own: every folder, or the Waldorf app's list.
     private func gameKeys() throws -> [String] {
-        let games = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../games").standardizedFileURL
-        return try FileManager.default.contentsOfDirectory(at: games, includingPropertiesForKeys: nil)
+        #if WALDORF
+        let list = try String(contentsOf: repo.appending(path: "apps/waldorf/games.ts"), encoding: .utf8)
+        return list.matches(of: #/from '\.\./\.\./games/([a-z0-9-]+)'/#).map { String($0.1) }
+        #else
+        return try FileManager.default.contentsOfDirectory(at: repo.appending(path: "games"), includingPropertiesForKeys: nil)
             .filter { FileManager.default.fileExists(atPath: $0.appending(path: "index.ts").path) }
             .map(\.lastPathComponent).sorted()
+        #endif
+    }
+
+    #if WALDORF
+    func testAGameOffTheListIsNotInTheApp() async throws {
+        _ = try await js("location.hash = '#/play/fruit-slicer'; return true")
+        try await Task.sleep(for: .seconds(1))
+        let home = try await js("return !document.querySelector('.jam-shell') && !!document.querySelector('.wall')") as? Bool
+        XCTAssertEqual(home, true)
+        let demos = try await js("return (await fetch('lab/arcade/catalog.json')).status") as? Int
+        XCTAssertEqual(demos, 404)
+    }
+
+    /// Both apps' Swift files are one folder, and an exception in the project keeps the jam's own colours and settings out.
+    func testNothingOfTheJamsLookIsInTheApp() throws {
+        var red: CGFloat = 1, green: CGFloat = 1, blue: CGFloat = 1
+        try XCTUnwrap(UIColor(named: "Paper")).getRed(&red, green: &green, blue: &blue, alpha: nil)
+        XCTAssertEqual([red, green, blue], [0, 0, 0])
+        XCTAssertNil(Bundle.main.url(forResource: "Settings", withExtension: "bundle"))
+    }
+    #endif
+
+    func testTheAppHasItsName() throws {
+        let name = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
+        #if WALDORF
+        let config = try String(contentsOf: repo.appending(path: "ios/Config/Waldorf.xcconfig"), encoding: .utf8)
+        XCTAssertEqual(name, try XCTUnwrap(config.firstMatch(of: #/APP_DISPLAY_NAME = (.+)/#)).1.description)
+        #else
+        XCTAssertEqual(name, "Tada Jam")
+        #endif
     }
 
     func testEveryGameOpensFromTheApp() async throws {
         let keys = try gameKeys()
+        #if WALDORF
+        let shown = try await js("return document.querySelectorAll('.wall-frame').length") as? Int
+        XCTAssertGreaterThan(keys.count, 20)
+        XCTAssertEqual(shown, keys.count)
+        #else
         XCTAssertGreaterThan(keys.count, 50)
+        #endif
         for key in keys {
             _ = try? await js("location.hash = ''; return true")
             do { try await until("home before \(key)", seconds: 60) { try await self.js("return !document.querySelector('.jam-shell')") as? Bool == true } } catch { XCTFail("\(error)"); try await home() }
-            _ = try await js("window.wrong.length = 0; location.hash = '#/play/\(key)'; return true")
+            let start = Date()
+            _ = try await js("window.wrong.length = 0; window.lost = 0; location.hash = '#/play/\(key)'; return true")
             do {
                 let drawn = "const c = document.querySelector('.jam-mount canvas, .jam-mount svg'); return !!c && c.getBoundingClientRect().width > 100"
                 // A simulator in CI draws without a GPU: a heavy game's first frame takes it far longer than the wait it needs on a phone.
                 try await until(key, seconds: 90) { try await self.js(drawn) as? Bool == true }
+                let opened = Date().timeIntervalSince(start)
+                // A pixel read back comes after all that was drawn. Without it a game that draws for long passes, and the next one waits for it and fails.
+                _ = try await js("const g = document.createElement('canvas').getContext('2d'); g.fillRect(0, 0, 1, 1); return g.getImageData(0, 0, 1, 1).data[3]")
+                let lost = try await js("return window.lost") as? Int ?? 0
+                // In the log of a green run too: a game that gets slow here is the next one to fail.
+                print("opened \(key) in \(String(format: "%.1f", opened)) s, drawn in \(String(format: "%.1f", Date().timeIntervalSince(start))) s, WebGL lost \(lost) times")
                 try await Task.sleep(for: .milliseconds(700))
                 let still = try await js(drawn) as? Bool
                 XCTAssertEqual(still, true, key)
@@ -77,6 +130,7 @@ final class JamTests: XCTestCase {
         }
     }
 
+    #if !WALDORF
     func testADemoPlaysInItsFrame() async throws {
         let key = try await js("const c = await (await fetch('lab/arcade/catalog.json')).json(); return c.groups[0].demos[0].key") as? String
         _ = try await js("location.hash = '#/demo/\(try XCTUnwrap(key))'; return true")
@@ -89,6 +143,7 @@ final class JamTests: XCTestCase {
             XCTFail("\(error): \(found.flatMap { $0 as? String } ?? "no answer")")
         }
     }
+    #endif
 
     func testSavesComeBackWhenTheWebViewLosesThem() async throws {
         _ = try await js("localStorage.setItem('tada-jam:slot:test', '{\"a\":1}'); return true")

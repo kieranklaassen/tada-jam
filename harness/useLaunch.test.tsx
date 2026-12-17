@@ -3,8 +3,8 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useLaunch, type Open } from './useLaunch'
 
-function Card({ open }: { open: Open }) {
-  const launch = useLaunch(open)
+function Card({ open, round }: { open: Open; round?: string }) {
+  const launch = useLaunch(open, round)
   return (
     <button type="button" onClick={(event) => launch('a-game', event.currentTarget)}>
       card
@@ -39,6 +39,21 @@ describe('opening a game from its picture', () => {
     act(() => void vi.advanceTimersByTime(2000))
     expect(open).toHaveBeenCalledTimes(1)
     expect(show).toHaveBeenCalledTimes(1)
+    delete (HTMLElement.prototype as { animate?: unknown }).animate
+  })
+
+  it.each([
+    [undefined, 'round 22px'],
+    ['0px', 'round 0px'],
+  ])('grows from corners of the radius it is given (%s)', (round, corner) => {
+    vi.useFakeTimers()
+    vi.stubGlobal('matchMedia', () => ({ matches: false }))
+    const animate = vi.fn((_: Keyframe[]) => ({ onfinish: null }))
+    HTMLElement.prototype.animate = animate as never
+    render(<Card open={() => {}} round={round} />)
+    fireEvent.click(screen.getByRole('button'))
+    expect(animate.mock.calls[0][0][0].clipPath).toContain(corner)
+    act(() => void vi.advanceTimersByTime(2000))
     delete (HTMLElement.prototype as { animate?: unknown }).animate
   })
 

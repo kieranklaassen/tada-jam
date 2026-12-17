@@ -29,6 +29,7 @@ function countingCanvas(width: number, height: number): HTMLCanvasElement {
     get(target, name: string) {
       if (name in target) return target[name]
       if (name === 'createPattern') return () => ({})
+      if (name === 'getTransform') return () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 })
       if (name === 'createLinearGradient') return () => ({ addColorStop() {} })
       return (...args: unknown[]) => {
         if (!DRAWS.has(name)) return undefined

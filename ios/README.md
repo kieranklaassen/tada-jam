@@ -2,6 +2,8 @@
 
 A small Swift app with no dependencies. It holds the jam's production build and shows it full screen. Everything plays with the network off, from the first launch.
 
+The project makes two apps from the same Swift files: the whole jam (scheme `TadaJam`), and [the Waldorf games on an iPad](#the-waldorf-games) (scheme `Waldorf`).
+
 ## Run it
 
 ```sh
@@ -13,11 +15,20 @@ Pick a simulator and press Run. For your own phone, choose your team under Signi
 
 Haptics need a real iPhone: a simulator and an iPad have no haptic motor.
 
+## The Waldorf games
+
+```sh
+npm ci && npm run waldorf:build   # built from dist-waldorf/
+open ios/TadaJam.xcodeproj        # pick the scheme Waldorf and an iPad
+```
+
+It is iPad only and sits beside the jam's app with saves of its own (`computer.tada.waldorf`). To call it something else, change the one line in `Config/Waldorf.xcconfig`. To add or drop a game, see `apps/waldorf/games.ts`. Its icon and its black launch colour are in `Waldorf/Assets.xcassets`. It has no haptics switch in Settings, since an iPad has no haptic motor.
+
 ## What is in it
 
 | File | Job |
 |---|---|
-| `BundleSchemeHandler.swift` | serves `dist/` at `tada-jam://app/` |
+| `BundleSchemeHandler.swift` | serves `dist/` (or `dist-waldorf/`) at `tada-jam://app/` |
 | `SaveMirror.swift`, `shim.js` | copy `localStorage` into Application Support as it changes, and put back what the web view lost |
 | `Haptics.swift` | a soft tap when a finger lands in a game, and the four feels a game can ask for with `ctx.haptics` (Δ5 in `AGENTS.md`) |
 | `JamViewController.swift` | landscape, edge to edge, edge swipes deferred, every request and navigation out refused, home page back when iOS ends the page |

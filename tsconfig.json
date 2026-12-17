@@ -16,5 +16,5 @@
     "noUnusedParameters": true,
     "types": ["vite/client", "node"]
   },
-  "include": ["harness", "games", "showcases", "templates", "scripts", "test", "vite.config.ts"]
+  "include": ["apps", "harness", "games", "showcases", "templates", "scripts", "test", "vite.config.ts"]
 }

@@ -34,8 +34,8 @@ function packImports(file: string, source: string): string[] {
 }
 
 describe('the jam does not import from the education pack', () => {
-  it('no file under games/, harness/, showcases/, scripts/ or test/ imports from education/', () => {
-    const files = ['games', 'harness', 'showcases', 'scripts', 'test'].flatMap((dir) => sourceFiles(join(root, dir)))
+  it('no file under apps/, games/, harness/, showcases/, scripts/ or test/ imports from education/', () => {
+    const files = ['apps', 'games', 'harness', 'showcases', 'scripts', 'test'].flatMap((dir) => sourceFiles(join(root, dir)))
     expect(files.length).toBeGreaterThan(5)
     const crossings = files.flatMap((file) => packImports(file, readFileSync(file, 'utf8')).map((spec) => `${relative(root, file)} imports ${spec}`))
     expect(crossings).toEqual([])

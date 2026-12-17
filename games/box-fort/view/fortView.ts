@@ -48,10 +48,12 @@ export class FortView {
 
   /** Compiles every material before the first frame, so the first touch does not stall on one. */
   warm(): void {
-    this.renderer.compile(this.diorama.scene, this.camera)
+    if (!this.renderer.getContext().isContextLost()) this.renderer.compile(this.diorama.scene, this.camera)
   }
 
   render(): void {
+    // Lost before its event has come, a context hands out no shaders: the draw would throw and end the loop for good.
+    if (this.renderer.getContext().isContextLost()) return
     this.renderer.render(this.diorama.scene, this.camera)
     this.counts.drawCalls = this.renderer.info.render.calls
     this.counts.triangles = this.renderer.info.render.triangles
