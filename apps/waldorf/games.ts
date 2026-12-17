@@ -61,41 +61,11 @@ export const games: readonly JamGame[] = [
   woolPicture,
 ]
 
-const pictures = import.meta.glob<string>(
-  [
-    '../../harness/covers/advent-market.webp',
-    '../../harness/covers/bark-boats.webp',
-    '../../harness/covers/block-castle.webp',
-    '../../harness/covers/box-fort.webp',
-    '../../harness/covers/bread-day.webp',
-    '../../harness/covers/dark-garden.webp',
-    '../../harness/covers/dress-for-weather.webp',
-    '../../harness/covers/fairy-house.webp',
-    '../../harness/covers/farm-morning.webp',
-    '../../harness/covers/flower-table.webp',
-    '../../harness/covers/goodnight-teddy.webp',
-    '../../harness/covers/ice-palace.webp',
-    '../../harness/covers/lantern-walk.webp',
-    '../../harness/covers/leaf-creatures.webp',
-    '../../harness/covers/mother-holle.webp',
-    '../../harness/covers/mushroom-village.webp',
-    '../../harness/covers/nature-walk.webp',
-    '../../harness/covers/rainbow-world.webp',
-    '../../harness/covers/sand-kingdom.webp',
-    '../../harness/covers/something-in-the-shoe.webp',
-    '../../harness/covers/tape-town.webp',
-    '../../harness/covers/tea-time.webp',
-    '../../harness/covers/tiny-island.webp',
-    '../../harness/covers/treetop-village.webp',
-    '../../harness/covers/wash-day.webp',
-    '../../harness/covers/wet-paint.webp',
-    '../../harness/covers/wool-picture.webp',
-  ],
-  { eager: true, query: '?url', import: 'default' },
-)
+// Taken from this app and not from the jam, whose games have no cut corners: APP=waldorf npm run covers.
+const pictures = import.meta.glob<string>('./covers/*.webp', { eager: true, query: '?url', import: 'default' })
 
 export const keyOf = (game: JamGame): string => game.cartridge.manifest.key
 
-export const pictureOf = (key: string): string | undefined => pictures[`../../harness/covers/${key}.webp`]
+export const pictureOf = (key: string): string | undefined => pictures[`./covers/${key}.webp`]
 
 export const findGame = (key: string): JamGame | undefined => games.find((game) => keyOf(game) === key)

@@ -25,8 +25,9 @@ describe('the Waldorf games', () => {
     expect([...keys].sort()).toEqual([...waldorfDemos.map(grewInto).filter((key) => !LEFT_OUT.includes(key)), ...NEVER_A_DEMO].sort())
   })
 
-  it('each have a picture to hang on the wall', () => {
+  it('each have a picture to hang on the wall, and no other game has one', () => {
     expect(keys.filter((key) => !pictureOf(key))).toEqual([])
+    expect(readdirSync(join(import.meta.dirname, 'covers')).sort()).toEqual(keys.map((key) => `${key}.webp`).sort())
   })
 
   it('leave the rest of the jam out', () => {

@@ -8,22 +8,27 @@
 //   npm run covers -- <key>@9       nine seconds in, for a game that opens slowly
 //   npm run covers -- first/<key>   a demo of the lab, the first version of a game (first/ alone takes them all)
 //   BASE=http://localhost:4173      where the build is served
+//   APP=waldorf                     the Waldorf app's own, from its build (npm run waldorf:build && npx vite preview
+//                                   --config apps/waldorf/vite.config.ts --port 4173), in apps/waldorf/covers/
 //
 // Covers land in harness/covers/<key>.webp. They are the jam's own, outside
 // games/, so a game's folder still ports to Tada as it is.
-import { readdirSync, writeFileSync } from 'node:fs'
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 
 const base = process.env.BASE ?? 'http://localhost:4173'
 const SECONDS = 6
 const VIEW = { width: 1180, height: 820 }
+const WALDORF = process.env.APP === 'waldorf'
+const OUT = WALDORF ? '../apps/waldorf/covers/' : '../harness/covers/'
 const COVER = { width: 720, height: 500, quality: 0.78 }
 
 const folders = (path) => readdirSync(new URL(path, import.meta.url), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name)
 const asked = process.argv.slice(2)
 const FIRST = 'first/'
 const named = asked.flatMap((arg) => (arg === FIRST ? folders('../lab/arcade/protos/').map((key) => FIRST + key) : [arg]))
-const jobs = (named.length ? named : [...folders('../games/'), ...folders('../showcases/')]).map((arg) => {
+const all = () => (WALDORF ? [...readFileSync(new URL('../apps/waldorf/games.ts', import.meta.url), 'utf8').matchAll(/games\/([a-z0-9-]+)'/g)].map(([, key]) => key) : [...folders('../games/'), ...folders('../showcases/')])
+const jobs = (named.length ? named : all()).map((arg) => {
   const [key, seconds] = arg.split('@')
   return { key, seconds: Number(seconds) || SECONDS }
 })
@@ -38,6 +43,8 @@ async function take({ key, seconds }) {
   const page = await context.newPage()
   try {
     await page.goto(key.startsWith(FIRST) ? `${base}/lab/arcade/index.html?chrome=0#/play/${key.slice(FIRST.length)}` : `${base}/?chrome=0#/play/${key}`)
+    // Its pictures hang in frames of their own, so the black edge stays off them.
+    if (WALDORF) await page.addStyleTag({ content: '.surround { display: none } .jam-shell { inset: 0 !important }' })
     await page.waitForTimeout(seconds * 1000)
     const png = await page.screenshot({ timeout: 120_000 })
     const webp = await encoder.evaluate(
@@ -55,7 +62,7 @@ async function take({ key, seconds }) {
       },
       { data: png.toString('base64'), ...COVER },
     )
-    writeFileSync(new URL(`../harness/covers/${key}.webp`, import.meta.url), Buffer.from(webp, 'base64'))
+    writeFileSync(new URL(`${OUT}${key}.webp`, import.meta.url), Buffer.from(webp, 'base64'))
     console.log(`${key}: taken`)
   } catch (error) {
     failed += 1

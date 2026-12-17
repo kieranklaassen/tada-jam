@@ -42,6 +42,7 @@ The jam's app shows more than eighty games and the first versions of most of the
 - R5. The surround is there on the home page, while a game opens, and in every game. It covers nothing a child has to touch or see in any of them.
 - R6. The app runs on iPad only. It plays with no network and keeps its saves apart from the jam's app.
 - R7. The jam's own build, its app and every game stay as they are.
+- R8. What is round inside a game is cut to straight sides like the frame, in this app only. The jam's games stay as they are. (added 2026-12-17, user-directed: "in the games make the rounded stuff look like the iPad")
 
 ### Scope Boundaries
 
@@ -115,6 +116,6 @@ No new game and no change to a game's look. No App Store submission. Nothing on 
 
 ## Definition of Done
 
-- R1 to R7 hold, and both CI workflows are green.
+- R1 to R8 hold, and both CI workflows are green.
 - The pull request says what was not checked on a real iPad.
 - Nothing tried and dropped is left in the diff.

@@ -5,6 +5,7 @@ import { feel } from '../../harness/haptics'
 import { JamShell } from '../../harness/JamShell'
 import { findGame } from './games'
 import { Home } from './Home'
+import { cutTheCorners } from './pen'
 import { Surround } from './Surround'
 import './waldorf.css'
 
@@ -38,6 +39,10 @@ function App() {
     </>
   )
 }
+
+// Before any game is mounted: some keep the pictures they make first.
+cutTheCorners(CanvasRenderingContext2D.prototype)
+cutTheCorners(Path2D.prototype)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
