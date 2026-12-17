@@ -1,5 +1,9 @@
 import XCTest
+#if WALDORF
+@testable import Waldorf
+#else
 @testable import TadaJam
+#endif
 
 final class FilesTests: XCTestCase {
     let files = BundleSchemeHandler(root: URL(filePath: "/app/web"))

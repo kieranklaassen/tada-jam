@@ -12,10 +12,12 @@ const LAUNCH_MS = 380
  * when the growing is done. The address has to change inside the tap: Safari
  * passes over a history entry that no touch made, so going back from a game
  * opened later, by the animation, could skip the home page.
+ *
+ * `round` is the radius of the picture's corners where the growing starts.
  */
 export type Open = (id: string) => void | (() => void)
 
-export function useLaunch(open: Open): Launch {
+export function useLaunch(open: Open, round = '22px'): Launch {
   const busy = useRef(false)
   return useCallback(
     (id, from) => {
@@ -30,9 +32,9 @@ export function useLaunch(open: Open): Launch {
       const copy = from.cloneNode(true) as HTMLElement
       copy.classList.add('is-opening')
       document.body.append(copy)
-      const at = (top: number, right: number, bottom: number, left: number, round: string) => ({ clipPath: `inset(${top}px ${right}px ${bottom}px ${left}px round ${round})` })
+      const at = (top: number, right: number, bottom: number, left: number, corner: string) => ({ clipPath: `inset(${top}px ${right}px ${bottom}px ${left}px round ${corner})` })
       // The copy already fills the screen; a window over it opens, so nothing is laid out again on the way.
-      const grown = copy.animate([at(rect.top, window.innerWidth - rect.right, window.innerHeight - rect.bottom, rect.left, '22px'), at(0, 0, 0, 0, '0px')], { duration: LAUNCH_MS, easing: 'cubic-bezier(0.5, 0, 0.1, 1)', fill: 'forwards' })
+      const grown = copy.animate([at(rect.top, window.innerWidth - rect.right, window.innerHeight - rect.bottom, rect.left, round), at(0, 0, 0, 0, '0px')], { duration: LAUNCH_MS, easing: 'cubic-bezier(0.5, 0, 0.1, 1)', fill: 'forwards' })
       let opened = false
       const finish = () => {
         if (opened) return
@@ -47,6 +49,6 @@ export function useLaunch(open: Open): Launch {
       grown.onfinish = finish
       window.setTimeout(finish, LAUNCH_MS + 300)
     },
-    [open],
+    [open, round],
   )
 }

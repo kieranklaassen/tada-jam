@@ -31,6 +31,10 @@ Saved state lives in the browser's `localStorage` under `tada-jam:slot:<key>`, w
 
 `ios/` is the jam as an iPhone and iPad app: every game inside it, playable with no network, saves kept on the device, and haptics. `npm run build`, then open `ios/TadaJam.xcodeproj`. See [`ios/README.md`](ios/README.md).
 
+## Abgeeckt, the Waldorf games on an iPad
+
+`apps/waldorf/` holds the 28 games made after Waldorf handwork, festivals and tales, and nothing else of the jam. Its home page is all of them at once, as pictures in cut-cornered frames on black, and a black frame with its corners cut off stays around every game. `npm run waldorf:serve` builds it and serves it on your LAN at port 4175; `npm run waldorf:dev` is the dev server. The iPad app is the scheme `Waldorf` in the same Xcode project: `npm run waldorf:build`, then see [`ios/README.md`](ios/README.md).
+
 ## Deploy
 
 The jam is a static Vite site; `vercel.json` holds the build settings. From the repo root:

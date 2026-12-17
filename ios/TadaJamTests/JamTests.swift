@@ -1,8 +1,12 @@
 import WebKit
 import XCTest
+#if WALDORF
+@testable import Waldorf
+#else
 @testable import TadaJam
+#endif
 
-/// The app itself, running in the simulator with the real build inside it.
+/// The app itself, running in the simulator with the real build inside it. Both apps run these; WALDORF is set for the second.
 @MainActor
 final class JamTests: XCTestCase {
     private var jam: JamViewController!
@@ -44,17 +48,48 @@ final class JamTests: XCTestCase {
         var description: String { "never came: \(what)" }
     }
 
-    /// The simulator reads the Mac's disk, so the games are the repo's own folders.
+    /// The simulator reads the Mac's disk, so the games are the repo's own: every folder, or the Waldorf app's list.
     private func gameKeys() throws -> [String] {
-        let games = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../games").standardizedFileURL
-        return try FileManager.default.contentsOfDirectory(at: games, includingPropertiesForKeys: nil)
+        let repo = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../..").standardizedFileURL
+        #if WALDORF
+        let list = try String(contentsOf: repo.appending(path: "apps/waldorf/games.ts"), encoding: .utf8)
+        return list.matches(of: #/from '\.\./\.\./games/([a-z0-9-]+)'/#).map { String($0.1) }
+        #else
+        return try FileManager.default.contentsOfDirectory(at: repo.appending(path: "games"), includingPropertiesForKeys: nil)
             .filter { FileManager.default.fileExists(atPath: $0.appending(path: "index.ts").path) }
             .map(\.lastPathComponent).sorted()
+        #endif
+    }
+
+    #if WALDORF
+    func testAGameOffTheListIsNotInTheApp() async throws {
+        _ = try await js("location.hash = '#/play/fruit-slicer'; return true")
+        try await Task.sleep(for: .seconds(1))
+        let home = try await js("return !document.querySelector('.jam-shell') && !!document.querySelector('.wall')") as? Bool
+        XCTAssertEqual(home, true)
+        let demos = try await js("return (await fetch('lab/arcade/catalog.json')).status") as? Int
+        XCTAssertEqual(demos, 404)
+    }
+    #endif
+
+    func testTheAppHasItsName() {
+        let name = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? ""
+        #if WALDORF
+        XCTAssertFalse(name.isEmpty)
+        #else
+        XCTAssertEqual(name, "Tada Jam")
+        #endif
     }
 
     func testEveryGameOpensFromTheApp() async throws {
         let keys = try gameKeys()
+        #if WALDORF
+        let shown = try await js("return document.querySelectorAll('.wall-frame').length") as? Int
+        XCTAssertGreaterThan(keys.count, 20)
+        XCTAssertEqual(shown, keys.count)
+        #else
         XCTAssertGreaterThan(keys.count, 50)
+        #endif
         for key in keys {
             _ = try? await js("location.hash = ''; return true")
             do { try await until("home before \(key)", seconds: 60) { try await self.js("return !document.querySelector('.jam-shell')") as? Bool == true } } catch { XCTFail("\(error)"); try await home() }
@@ -77,6 +112,7 @@ final class JamTests: XCTestCase {
         }
     }
 
+    #if !WALDORF
     func testADemoPlaysInItsFrame() async throws {
         let key = try await js("const c = await (await fetch('lab/arcade/catalog.json')).json(); return c.groups[0].demos[0].key") as? String
         _ = try await js("location.hash = '#/demo/\(try XCTUnwrap(key))'; return true")
@@ -89,6 +125,7 @@ final class JamTests: XCTestCase {
             XCTFail("\(error): \(found.flatMap { $0 as? String } ?? "no answer")")
         }
     }
+    #endif
 
     func testSavesComeBackWhenTheWebViewLosesThem() async throws {
         _ = try await js("localStorage.setItem('tada-jam:slot:test', '{\"a\":1}'); return true")

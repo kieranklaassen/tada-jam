@@ -1,7 +1,8 @@
 // Egress and boundary scan for the jam (Tada R20 plus the persistence rule).
 //
-//   node scripts/egress-check.ts          scan games/, harness/ and showcases/ source
-//   node scripts/egress-check.ts --built  scan the built dist/ assets too
+//   node scripts/egress-check.ts                  scan games/, harness/, apps/ and showcases/ source
+//   node scripts/egress-check.ts --built          scan the built dist/ assets too
+//   node scripts/egress-check.ts --built <folder>  the same for another build, such as dist-waldorf
 //
 // Games may talk to nothing: no absolute URL to a foreign host, no CDN font,
 // no fetch/XHR/WebSocket/beacon, no localStorage/IndexedDB, no sample players
@@ -124,7 +125,7 @@ function walk(dir: string): string[] {
   })
 }
 
-export function scanTree(root: string, options: { built: boolean }): Finding[] {
+export function scanTree(root: string, options: { built: boolean; dist?: string }): Finding[] {
   const findings: Finding[] = []
   const gamesDir = join(root, 'games')
   for (const path of walk(gamesDir)) {
@@ -134,16 +135,17 @@ export function scanTree(root: string, options: { built: boolean }): Finding[] {
     const isGameCode = /\.(?:ts|tsx|js|jsx|css)$/.test(path) && !isTestFile(path) && relative(gamesDir, path).includes('/')
     findings.push(...(isGameCode ? scanGameSource(text, file) : scanUrls(text, file, [])))
   }
-  // The harness and the showcases get the URL rule: nothing they load may come from outside. Showcases are
+  // The harness, the apps and the showcases get the URL rule: nothing they load may come from outside. Showcases are
   // exempt from the cartridge rules, never from this one; their prebuilt bundles are covered by the built scan.
-  for (const path of [...walk(join(root, 'harness')), ...walk(join(root, 'showcases'))]) {
+  for (const path of ['harness', 'apps', 'showcases'].flatMap((folder) => walk(join(root, folder)))) {
     if (!TEXT_EXTENSIONS.has(extname(path))) continue
     findings.push(...scanUrls(readFileSync(path, 'utf8'), relative(root, path), []))
   }
   if (options.built) {
-    const dist = join(root, 'dist')
+    const folder = options.dist ?? 'dist'
+    const dist = join(root, folder)
     if (!existsSync(dist)) {
-      findings.push({ file: 'dist', line: 0, rule: 'missing-build', match: 'run npm run build first' })
+      findings.push({ file: folder, line: 0, rule: 'missing-build', match: 'build it first (npm run build, npm run waldorf:build)' })
     }
     for (const path of walk(dist)) {
       if (!TEXT_EXTENSIONS.has(extname(path))) continue
@@ -156,7 +158,8 @@ export function scanTree(root: string, options: { built: boolean }): Finding[] {
 const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 if (isMain) {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-  const findings = scanTree(root, { built: process.argv.includes('--built') })
+  const built = process.argv.indexOf('--built')
+  const findings = scanTree(root, { built: built > 0, dist: built > 0 ? process.argv[built + 1] : undefined })
   if (findings.length > 0) {
     for (const f of findings) console.error(`${f.file}:${f.line}  ${f.rule}  ${f.match}`)
     console.error(`\negress check failed: ${findings.length} finding(s)`)
