@@ -1,5 +1,5 @@
-import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { findGame, games, keyOf, pictureOf } from './games'
 
@@ -14,7 +14,7 @@ const NEVER_A_DEMO = ['dark-garden', 'mother-holle', 'something-in-the-shoe']
 const catalog = readFileSync(join(ROOT, 'lab/arcade/catalog.ts'), 'utf8')
 const grewInto = (demo: string) => catalog.match(new RegExp(`key: '${demo}',[^\\n]*\\bgame: '([^']+)'`))?.[1] ?? demo
 
-const waldorfDemos = readdirSync(PROTOS).filter((key) => /basedOn:\s*'[^\n]*waldorf/i.test(readFileSync(join(PROTOS, key, 'index.ts'), 'utf8')))
+const waldorfDemos = readdirSync(PROTOS).filter((key) => /basedOn:\s*['"`][^\n]*waldorf/i.test(readFileSync(join(PROTOS, key, 'index.ts'), 'utf8')))
 const keys = games.map(keyOf)
 
 describe('the Waldorf games', () => {
@@ -29,5 +29,23 @@ describe('the Waldorf games', () => {
   it('leave the rest of the jam out', () => {
     expect(findGame('bread-day')).toBeDefined()
     expect(findGame('fruit-slicer')).toBeUndefined()
+  })
+
+  it('come in by name, never through a file of the jam that takes in every folder', () => {
+    const seen = new Set<string>()
+    const read = (file: string) => {
+      if (seen.has(file)) return
+      seen.add(file)
+      // An `import type` is gone from the build.
+      for (const [, spec] of readFileSync(file, 'utf8').matchAll(/^(?:import|export) (?!type\b).*\bfrom '(\.[^']+)'/gm)) {
+        const target = ['', '.ts', '.tsx', '/index.ts'].map((end) => join(file, '..', spec) + end).find((path) => /\.tsx?$/.test(path) && existsSync(path))
+        if (target && !target.startsWith(join(ROOT, 'games'))) read(target)
+      }
+    }
+    read(join(import.meta.dirname, 'main.tsx'))
+    const files = [...seen].map((file) => relative(ROOT, file))
+    expect(files).toContain('harness/JamShell.tsx')
+    const wide = files.filter((file) => file !== 'apps/waldorf/games.ts' && readFileSync(join(ROOT, file), 'utf8').includes('import.meta.glob'))
+    expect(wide).toEqual([])
   })
 })

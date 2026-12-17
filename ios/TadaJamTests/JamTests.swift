@@ -6,7 +6,7 @@ import XCTest
 @testable import TadaJam
 #endif
 
-/// The app itself, running in the simulator with the real build inside it. Both apps run these; WALDORF is set for the second.
+/// The app itself, running in the simulator with the real build inside it.
 @MainActor
 final class JamTests: XCTestCase {
     private var jam: JamViewController!
@@ -48,9 +48,10 @@ final class JamTests: XCTestCase {
         var description: String { "never came: \(what)" }
     }
 
+    private let repo = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../..").standardizedFileURL
+
     /// The simulator reads the Mac's disk, so the games are the repo's own: every folder, or the Waldorf app's list.
     private func gameKeys() throws -> [String] {
-        let repo = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../..").standardizedFileURL
         #if WALDORF
         let list = try String(contentsOf: repo.appending(path: "apps/waldorf/games.ts"), encoding: .utf8)
         return list.matches(of: #/from '\.\./\.\./games/([a-z0-9-]+)'/#).map { String($0.1) }
@@ -70,12 +71,21 @@ final class JamTests: XCTestCase {
         let demos = try await js("return (await fetch('lab/arcade/catalog.json')).status") as? Int
         XCTAssertEqual(demos, 404)
     }
+
+    /// Both apps' Swift files are one folder, and an exception in the project keeps the jam's own colours and settings out.
+    func testNothingOfTheJamsLookIsInTheApp() throws {
+        var red: CGFloat = 1, green: CGFloat = 1, blue: CGFloat = 1
+        try XCTUnwrap(UIColor(named: "Paper")).getRed(&red, green: &green, blue: &blue, alpha: nil)
+        XCTAssertEqual([red, green, blue], [0, 0, 0])
+        XCTAssertNil(Bundle.main.url(forResource: "Settings", withExtension: "bundle"))
+    }
     #endif
 
-    func testTheAppHasItsName() {
-        let name = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? ""
+    func testTheAppHasItsName() throws {
+        let name = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
         #if WALDORF
-        XCTAssertFalse(name.isEmpty)
+        let config = try String(contentsOf: repo.appending(path: "ios/Config/Waldorf.xcconfig"), encoding: .utf8)
+        XCTAssertEqual(name, try XCTUnwrap(config.firstMatch(of: #/APP_DISPLAY_NAME = (.+)/#)).1.description)
         #else
         XCTAssertEqual(name, "Tada Jam")
         #endif

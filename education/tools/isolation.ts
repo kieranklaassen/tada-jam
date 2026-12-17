@@ -5,7 +5,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 
 // The top-level folders the pack shares no code with, in either direction.
-export const OUTSIDE = ['games', 'harness', 'showcases', 'lab', 'scripts', 'test'] as const
+export const OUTSIDE = ['apps', 'games', 'harness', 'showcases', 'lab', 'scripts', 'test'] as const
 
 const SOURCE = /\.(?:ts|tsx|mjs|js)$/
 

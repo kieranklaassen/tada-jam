@@ -24,10 +24,11 @@ export function Home({ onOpen }: { onOpen: Open }) {
     <ul className="wall" style={{ '--columns': COLUMNS, '--rows': Math.ceil(games.length / COLUMNS) } as CSSProperties}>
       {games.map((game, place) => {
         const key = keyOf(game)
+        const cut = { clipPath: cuts(place) }
         return (
           <li key={key}>
-            <button type="button" className="wall-frame" data-game={key} aria-label={game.cartridge.manifest.name} style={{ clipPath: cuts(place) }} onClick={(event) => launch(key, event.currentTarget.firstElementChild as HTMLElement)}>
-              <span className="wall-picture" style={{ clipPath: cuts(place) }}>
+            <button type="button" className="wall-frame" data-game={key} aria-label={game.cartridge.manifest.name} style={cut} onClick={(event) => launch(key, event.currentTarget.firstElementChild as HTMLElement)}>
+              <span className="wall-picture" style={cut}>
                 <img src={pictureOf(key)} alt="" draggable={false} />
               </span>
             </button>

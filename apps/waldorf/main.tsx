@@ -19,7 +19,6 @@ function App() {
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
 
-  // The address changes inside the tap; the page changes when the picture has grown (useLaunch).
   const open = useCallback((picked: string) => {
     feel('pick')
     window.history.pushState(null, '', `#/play/${picked}`)

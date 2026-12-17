@@ -12,11 +12,10 @@ const LAUNCH_MS = 380
  * when the growing is done. The address has to change inside the tap: Safari
  * passes over a history entry that no touch made, so going back from a game
  * opened later, by the animation, could skip the home page.
- *
- * `round` is the radius of the picture's corners where the growing starts.
  */
 export type Open = (id: string) => void | (() => void)
 
+/** `round` is the radius of the picture's corners where the growing starts. */
 export function useLaunch(open: Open, round = '22px'): Launch {
   const busy = useRef(false)
   return useCallback(

@@ -147,7 +147,6 @@ body,
   pointer-events: none;
 }
 
-/* A game stands inside the edges and measures itself there. */
 .jam-shell {
   inset: var(--edge);
   background: #000;
@@ -165,7 +164,6 @@ body,
   clip-path: polygon(30% 0, 74% 0, 100% 28%, 100% 72%, 70% 100%, 26% 100%, 0 70%, 0 26%);
 }
 
-/* The grown-up strip keeps clear of the two top corners. */
 .jam-toolbar {
   padding-inline: calc(var(--cut) * 1.35);
 }
