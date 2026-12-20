@@ -61,3 +61,52 @@ final class SaveMirrorTests: XCTestCase {
         XCTAssertNil(saves.entries["a"])
     }
 }
+
+@MainActor
+final class HomeModelTests: XCTestCase {
+    private let catalog = """
+    {"landscape": "/assets/land.webp", "shelves": [
+      {"id": "new", "title": "Just arrived", "label": "New", "tiles": [
+        {"key": "ant-hill", "name": "Ant Hill", "ages": [9, 12], "emoji": "🐜", "picture": "/assets/ant.webp"},
+        {"key": "bubble-bath", "name": "Bubble Bath", "ages": [2, 4], "emoji": "🛁"},
+        {"key": "pond", "name": "Pond", "ages": [3, 7], "emoji": "🎲", "demo": true, "first": true}
+      ]}
+    ]}
+    """
+
+    func testTheAgeIsReadAsThePageReadsIt() {
+        XCTAssertEqual(HomeModel.age(fromPrefs: nil), 4)
+        XCTAssertEqual(HomeModel.age(fromPrefs: "not json"), 4)
+        XCTAssertEqual(HomeModel.age(fromPrefs: #"{"childAge": 7}"#), 7)
+        XCTAssertNil(HomeModel.age(fromPrefs: #"{"childAge": null}"#))
+        XCTAssertEqual(HomeModel.age(fromPrefs: #"{"childAge": 40}"#), 4)
+    }
+
+    func testTheAgesPicturesComeFirstAndNoneIsHidden() {
+        let model = HomeModel(root: URL(filePath: "/app/web"), prefs: #"{"childAge": 3}"#)
+        model.take(catalog)
+        XCTAssertEqual(model.shelves.map(\.id), ["new", "other"])
+        XCTAssertEqual(model.shelves[0].tiles.map(\.id), ["bubble-bath", "first/pond"])
+        XCTAssertEqual(model.shelves[1].tiles.map(\.key), ["ant-hill"])
+        XCTAssertEqual(model.featured?.key, "bubble-bath", "the die picks a game for the age, never a demo")
+        model.choose(age: nil)
+        XCTAssertEqual(model.shelves.map(\.id), ["new"])
+    }
+
+    func testAWordFindsAtAnyAge() {
+        let model = HomeModel(root: URL(filePath: "/app/web"), prefs: nil)
+        model.take(catalog)
+        model.query = "ANT"
+        XCTAssertEqual(model.shelves.map(\.id), ["found"])
+        XCTAssertEqual(model.shelves[0].tiles.map(\.key), ["ant-hill"])
+        model.query = "zzz"
+        XCTAssertTrue(model.shelves.isEmpty)
+    }
+
+    func testOnlyAGameOrADemoIsOpened() {
+        XCTAssertNotNil("#/play/mama-boot".wholeMatch(of: JamViewController.route))
+        XCTAssertNotNil("#/demo/bread-day".wholeMatch(of: JamViewController.route))
+        XCTAssertNil("#/play/x'; alert(1); '".wholeMatch(of: JamViewController.route))
+        XCTAssertNil("javascript:alert(1)".wholeMatch(of: JamViewController.route))
+    }
+}

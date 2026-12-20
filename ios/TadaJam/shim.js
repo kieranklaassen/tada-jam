@@ -1,11 +1,19 @@
 // Runs before the page's own scripts, in every frame (JamViewController.swift).
-// SAVES and HAPTICS are filled in there.
+// SAVES, HAPTICS and NATIVE_HOME are filled in there.
 ;(() => {
   const handler = window.webkit.messageHandlers.tada
   const post = (message) => handler.postMessage(message)
   const saves = SAVES
   Object.defineProperty(window, 'tadaNative', {
-    value: Object.freeze({ haptics: HAPTICS, haptic: (kind) => post({ type: 'haptic', kind: String(kind) }), felt: (on) => post({ type: 'felt', on: on === true }) }),
+    value: Object.freeze({
+      haptics: HAPTICS,
+      haptic: (kind) => post({ type: 'haptic', kind: String(kind) }),
+      felt: (on) => post({ type: 'felt', on: on === true }),
+      // The jam's app draws its home in SwiftUI: the page hands it the shelves and says when it is at home.
+      nativeHome: NATIVE_HOME,
+      home: (on) => post({ type: 'home', on: on === true }),
+      catalog: (json) => post({ type: 'catalog', json: String(json) }),
+    }),
   })
   let store
   try {

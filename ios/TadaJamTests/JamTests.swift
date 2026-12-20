@@ -23,7 +23,7 @@ final class JamTests: XCTestCase {
         // The page that is going away gets a mark first, also the one the app opened by itself: it can take a moment to go.
         _ = try? await js("window.stale = true; return true")
         jam.load()
-        try await until("the home page", seconds: 60) { try await self.js("return !window.stale && document.querySelectorAll('img').length > 20") as? Bool == true }
+        try await until("the home page", seconds: 60) { try await self.js("return !window.stale && (document.querySelectorAll('img').length > 20 || !!document.querySelector('[data-native-home]'))") as? Bool == true }
         _ = try await js("window.wrong = []; window.lost = 0; addEventListener('webglcontextlost', () => { window.lost++ }, true); addEventListener('error', (e) => { if (!String(e.message).includes('ResizeObserver loop')) window.wrong.push(e.message) }); const log = console.error; console.error = (...a) => { if (String(a[0]).includes('[jam-shell] crash')) window.wrong.push(String(a[1])); log(...a) }; addEventListener('unhandledrejection', (e) => window.wrong.push(String(e.reason))); return true")
     }
 
@@ -181,9 +181,29 @@ final class JamTests: XCTestCase {
     }
 
     #if !WALDORF
-    func testTheAppShowsTheHomeMadeForIt() async throws {
-        let shown = try await js("return !!document.querySelector('.app-strip') && !document.querySelector('.home-spotlight')") as? Bool
-        XCTAssertEqual(shown, true)
+    /// The home is SwiftUI's: the page hands over every game and demo, a picture opens its game, and the page's own
+    /// way home brings the home back.
+    func testTheHomeIsDrawnInSwift() async throws {
+        let model = try XCTUnwrap(jam.home)
+        try await until("the shelves", seconds: 30) { model.catalog.map { $0.shelves.flatMap(\.tiles).count > 50 } == true }
+        XCTAssertTrue(jam.homeShown)
+        let tiles = model.shelves.flatMap(\.tiles)
+        XCTAssertEqual(Set(tiles.map(\.id)).count, tiles.count, "a picture is on two shelves")
+        XCTAssertGreaterThan(tiles.filter { $0.picture != nil }.count, 50)
+        let game = try XCTUnwrap(tiles.first { $0.demo != true })
+        model.open(game, .zero)
+        try await until("the game") { try await self.js("return location.hash") as? String == "#/play/\(game.key)" && !self.jam.homeShown }
+        _ = try await js("location.hash = ''; return true")
+        try await until("the home again") { self.jam.homeShown }
+    }
+
+    func testAnAgeChosenAtHomeIsTheGamesToo() async throws {
+        let model = try XCTUnwrap(jam.home)
+        model.choose(age: 7)
+        try await until("the age in the page") { try await self.js("return JSON.parse(localStorage.getItem('tada-jam:prefs')).childAge") as? Int == 7 }
+        XCTAssertEqual(HomeModel.age(fromPrefs: jam.saves.entries[HomeModel.prefsKey]), 7)
+        model.choose(age: nil)
+        try await until("any age") { try await self.js("return JSON.parse(localStorage.getItem('tada-jam:prefs')).childAge === null") as? Bool == true }
     }
     #endif
 }

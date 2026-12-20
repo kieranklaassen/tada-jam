@@ -1,3 +1,4 @@
+import SwiftUI
 import UIKit
 import WebKit
 
@@ -9,6 +10,14 @@ final class JamViewController: UIViewController {
     private let files: BundleSchemeHandler
     /// Done once the content rules stand and the home page was asked for.
     private(set) var ready: Task<Void, Never>!
+    /// The jam's home, drawn in SwiftUI over the page (HomeView.swift). The Waldorf app keeps the page's own wall.
+    private(set) var home: HomeModel?
+    private var homeView: UIView?
+    #if WALDORF
+    static let drawsHome = false
+    #else
+    static let drawsHome = true
+    #endif
 
     /// Nothing the page loads may come from anywhere but the app.
     static let blockRules = #"[{"trigger":{"url-filter":"^https?://"},"action":{"type":"block"}},{"trigger":{"url-filter":"^wss?://"},"action":{"type":"block"}}]"#
@@ -52,6 +61,8 @@ final class JamViewController: UIViewController {
         #endif
         view.addSubview(webView)
 
+        if Self.drawsHome { addHome() }
+
         haptics = Haptics(view: webView)
         let landing = LandingRecognizer()
         landing.cancelsTouchesInView = false
@@ -92,6 +103,7 @@ final class JamViewController: UIViewController {
         let json = String(decoding: try! JSONEncoder().encode(saves.entries), as: UTF8.self)
         return source.replacing("const saves = SAVES", with: "const saves = \(json)", maxReplacements: 1)
             .replacing("haptics: HAPTICS", with: "haptics: \(haptics.supported)", maxReplacements: 1)
+            .replacing("nativeHome: NATIVE_HOME", with: "nativeHome: \(Self.drawsHome)", maxReplacements: 1)
     }
 
     /// Whether a game or a demo is open with the child at it: the page says so (harness/haptics.ts).
@@ -117,6 +129,74 @@ final class JamViewController: UIViewController {
     }
 }
 
+// MARK: - The home
+
+extension JamViewController {
+    /// An address the page knows: a game or a demo by its key (harness/main.tsx).
+    static let route = #/^#\/(play|demo)\/[a-z0-9]+(-[a-z0-9]+)*$/#
+
+    private func addHome() {
+        let model = HomeModel(root: files.root, prefs: saves.entries[HomeModel.prefsKey])
+        model.open = { [weak self] tile, frame in self?.open(tile, from: frame) }
+        model.storeAge = { [weak self] age in self?.storeAge(age) }
+        let host = UIHostingController(rootView: HomeView(model: model))
+        host.view.backgroundColor = .clear
+        addChild(host)
+        host.view.frame = view.bounds
+        host.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(host.view)
+        host.didMove(toParent: self)
+        home = model
+        homeView = host.view
+    }
+
+    /// The picture that was touched grows to fill the screen, and the game opens behind it.
+    func open(_ tile: HomeTile, from frame: CGRect) {
+        guard let homeView, tile.route.wholeMatch(of: Self.route) != nil else { return }
+        haptics.play(.pick)
+        webView.evaluateJavaScript("location.hash = '\(tile.route)'")
+        let growing = frame.width > 0 ? homeView.resizableSnapshotView(from: frame, afterScreenUpdates: false, withCapInsets: .zero) : nil
+        showHome(false)
+        guard let growing, !UIAccessibility.isReduceMotionEnabled else { return }
+        growing.frame = frame
+        growing.layer.cornerRadius = 28
+        growing.layer.cornerCurve = .continuous
+        growing.clipsToBounds = true
+        view.addSubview(growing)
+        UIView.animate(withDuration: 0.38, delay: 0, usingSpringWithDamping: 0.9, initialSpringVelocity: 0) {
+            growing.frame = self.view.bounds
+            growing.layer.cornerRadius = 0
+        } completion: { _ in
+            UIView.animate(withDuration: 0.25, delay: 0.12) { growing.alpha = 0 } completion: { _ in growing.removeFromSuperview() }
+        }
+    }
+
+    /// The page says whether it is at home: the home comes back, or goes for the game.
+    func showHome(_ on: Bool) {
+        guard let homeView, homeView.isHidden == on else { return }
+        if on {
+            homeView.isHidden = false
+            homeView.alpha = 0
+            homeView.transform = CGAffineTransform(scaleX: 0.96, y: 0.96)
+            UIView.animate(withDuration: 0.4, delay: 0, usingSpringWithDamping: 0.8, initialSpringVelocity: 0) {
+                homeView.alpha = 1
+                homeView.transform = .identity
+            }
+        } else {
+            homeView.isHidden = true
+            HomeSound.shared.hush()
+        }
+    }
+
+    /// Where the page keeps it (harness/prefs.ts), so a game sees it as ctx.childAge.
+    private func storeAge(_ age: Int?) {
+        let value = age.map { "\($0)" } ?? "null"
+        webView.evaluateJavaScript("(() => { const key = '\(HomeModel.prefsKey)'; let prefs = {}; try { prefs = JSON.parse(localStorage.getItem(key)) || {} } catch {} prefs.childAge = \(value); localStorage.setItem(key, JSON.stringify(prefs)) })()")
+    }
+
+    var homeShown: Bool { homeView.map { !$0.isHidden } ?? false }
+}
+
 extension JamViewController: UIGestureRecognizerDelegate {
     func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
 }
@@ -136,6 +216,10 @@ extension JamViewController: WKScriptMessageHandler {
             if let key { saves.remove(key) }
         case "clear":
             saves.removeAll()
+        case "home":
+            showHome(body["on"] as? Bool == true)
+        case "catalog":
+            if let json = body["json"] as? String { home?.take(json) }
         default:
             break
         }
