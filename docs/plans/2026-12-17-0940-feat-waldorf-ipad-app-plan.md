@@ -21,7 +21,7 @@ execution: code
 
 ### Summary
 
-An iPad app called Abgeeckt holds the jam's 27 Waldorf games and nothing else. Its home page is all of them at once, as pictures in cut-cornered frames on black. A black surround with cut corners stays around the home page and every game.
+An iPad app called Abgeappt holds the jam's 27 Waldorf games and nothing else. Its home page is all of them at once, as pictures in cut-cornered frames on black. A black surround with cut corners stays around the home page and every game.
 
 ### Problem Frame
 
@@ -31,7 +31,7 @@ The jam's app shows more than eighty games and the first versions of most of the
 
 - **An app of its own.** (session-settled: user-directed — chosen over a Waldorf shelf in the jam's app: "only packs all the Waldorf games") Governs R1, R2.
 - **Black, with corners cut at an angle.** (session-settled: user-directed — chosen over rounded corners, which were offered on a card and passed over: "really waldorf style so make it black and abgeeckt") Governs R4, R5.
-- **The name is Abgeeckt.** Kieran named it first and gave Waldorf Games as the other choice. Governs R3.
+- **The name is Abgeappt.** It was Abgeeckt at first, the German word for corners cut off at an angle, with Waldorf Games as the other choice. (changed 2026-12-20, user-directed: "maybe name Abgeappt?") Governs R3.
 
 ### Requirements
 
