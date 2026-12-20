@@ -123,6 +123,7 @@ final class JamTests: XCTestCase {
                 let wrong = try await js("return window.wrong.join(' | ')") as? String ?? "page gone"
                 XCTAssertEqual(wrong, "", key)
                 XCTAssertTrue(jam.playing, key)
+                XCTAssertEqual(jam.preferredScreenEdgesDeferringSystemGestures, .all, key)
             } catch {
                 XCTFail("\(key): \(error)")
                 // iOS may have ended the page; go on with the next game.
@@ -175,5 +176,14 @@ final class JamTests: XCTestCase {
 
     func testTheHomePageIsNotPlaying() {
         XCTAssertFalse(jam.playing)
+        // On the home page the iPad's own swipes at the edges work at once.
+        XCTAssertEqual(jam.preferredScreenEdgesDeferringSystemGestures, [])
     }
+
+    #if !WALDORF
+    func testTheAppShowsTheHomeMadeForIt() async throws {
+        let shown = try await js("return !!document.querySelector('.app-strip') && !document.querySelector('.home-spotlight')") as? Bool
+        XCTAssertEqual(shown, true)
+    }
+    #endif
 }

@@ -24,8 +24,9 @@ final class JamViewController: UIViewController {
 
     override var prefersStatusBarHidden: Bool { true }
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask { .landscape }
-    // A child's swipe at an edge plays the game; leaving takes a second swipe. (Hiding the home indicator would undo this.)
-    override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { .all }
+    // In a game a child's swipe at an edge plays the game, and leaving takes a second swipe. On the home page iOS's
+    // own swipes work at once, as in any app. (Hiding the home indicator would undo this.)
+    override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { playing ? .all : [] }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -94,7 +95,9 @@ final class JamViewController: UIViewController {
     }
 
     /// Whether a game or a demo is open with the child at it: the page says so (harness/haptics.ts).
-    private(set) var playing = false
+    private(set) var playing = false {
+        didSet { if playing != oldValue { setNeedsUpdateOfScreenEdgesDeferringSystemGestures() } }
+    }
 
     private func fingerLanded() {
         if playing { haptics.touch() }
