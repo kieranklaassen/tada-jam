@@ -27,7 +27,7 @@ Frame rates: the container's Chromium at 1180×820 and pixel ratio 2, a producti
 | --- | --- | --- | --- | --- | --- |
 | 1 | The first showing, six moments | The bird sang low and the far right of the piano lit up. The bird sat behind the lever. The song's circles were small. | A song that fits stays where it was sung; the bird moved; a larger row | not measured | Is it right about a real voice? |
 | 2 | One round with a tune of six notes from a voice that was not made for this game, through a fake microphone | Two of six notes were lit an octave too high: on "ah" a voice can be louder in its octave than in itself. | The pitch reader looks once more at twice the length; tests over two octaves | not measured | Fast singing |
-| 3 | The second reader's fifteen findings | Going home while singing lost the song. The piano heard its own bells. A double tap shut the speaker. Quick joined notes were lost. Confetti at the end is a reward. | All of them, with a test that plays the whole page | see below the table once measured | A child has to sing into it |
+| 3 | The second reader's fifteen findings | Going home while singing lost the song. The piano heard its own bells. A double tap shut the speaker. Quick joined notes were lost. Confetti at the end is a reward. | All of them, with a test that plays the whole page | 50 with the tier pinned to full, 59 when it picks its own; Closet Breakout in the same setup 46 | A child has to sing into it |
 
 ## For the pull request
 
@@ -39,7 +39,7 @@ Frame rates: the container's Chromium at 1180×820 and pixel ratio 2, a producti
 - **Clear shapes.** White keys 90 units wide, black ones 60, the lever's knob 80.
 - **Wordless.** No word, letter or numeral.
 - **Guidance.** One whole round is shown first. Then a glow at 1.5 seconds and a hand at 3.5, on the speaker or on the key that waits.
-- **Frame rate.** See the pass log.
+- **Frame rate.** See the pass log. About 120 flat pieces a frame, held by a test.
 - **Assets.** Drawn in code. Every sound is written in Kkfonie and rendered to one file of 170 KB.
 
 ### The learning claim
