@@ -96,7 +96,7 @@ export class Runner3D {
     if (all === this.worn) return
     this.worn = all
     const tint = parts.skin(who, look), hue = parts.hairColour(who, look)
-    const { sleeve, long, thigh, shin } = marks.clothes === 0 ? parts.LIMBS[look.clothes] : parts.LIMBS[0], bare = parts.limb(who, look)
+    const { sleeve, long, thigh, shin } = marks.clothes === 0 ? parts.LIMBS[look.clothes] : parts.BARE, bare = parts.limb(who, look)
     this.wear('headBall', `head ${who} ${tint}`, () => parts.head(who, tint))
     this.wear('eyes', `eyes ${who}`, () => parts.eyes(who))
     this.wear('mouth', 'mouth', parts.mouth)

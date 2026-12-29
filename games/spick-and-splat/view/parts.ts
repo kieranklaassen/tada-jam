@@ -10,7 +10,7 @@ import { C, ENAMEL, FELT, METAL, SATIN, ball, cone, join, paint, pipe, ring, rod
 
 export const BODY_AT = 0.74, HEAD_AT = 1.88, HEAD_R = 0.47, HEAD_SIZE = 0.7
 /** Hip and shoulder, and the two halves of a leg. */
-export const HIP = { x: 0.1, y: 0.805 }, SHOULDER = { x: 0.225, y: BODY_AT + 0.64 }, THIGH = 0.37, SHIN = 0.37, ANKLE = 0.075
+export const HIP = { x: 0.108, y: 0.805 }, SHOULDER = { x: 0.225, y: BODY_AT + 0.64 }, THIGH = 0.37, SHIN = 0.37, ANKLE = 0.075
 type At = readonly [number, number, number]
 
 /** From the hips to the neck: how wide at each height. A body is flatter than it is wide. */
@@ -35,9 +35,12 @@ const skirt = (rings: readonly (readonly [number, number])[], colour: Tint, deep
 const band = (r: number, tube: number, h: number, colour: string, shine = SATIN, deep = DEEP): Shape => paint(ring(r, tube, 26, 7).rotateX(Math.PI / 2).scale(1, 1, deep).translate(0, BODY_AT + h, 0), colour, shine)
 const puffs = (colour: string): Shape[] => [-1, 1].map((s) => paint(ball(0.095, [s * 0.225, BODY_AT + 0.62, 0], [1, 0.95, 0.95], 12), colour, SATIN))
 
+/** In a gown or a sack, arms and legs are bare. */
+export const BARE = { sleeve: null, long: false, thigh: null, shin: null }
 /** What each choice of clothes leaves to see of the arms and legs: a sleeve, a thigh and a shin, or bare. */
 export const LIMBS: readonly { sleeve: string | null; long: boolean; thigh: string | null; shin: string | null }[] = [
-  { sleeve: null, long: false, thigh: null, shin: null },
+  // Shorts of the dress's own blue, so that a lifted knee never shows through it as skin.
+  { sleeve: null, long: false, thigh: '#2f9fe0', shin: null },
   { sleeve: '#ff5d5d', long: false, thigh: '#2f5fb0', shin: null },
   { sleeve: '#8f5fd0', long: true, thigh: '#ff8fc0', shin: '#ff8fc0' },
   { sleeve: '#ffb428', long: true, thigh: '#2f5fb0', shin: '#2f5fb0' },
@@ -45,8 +48,8 @@ export const LIMBS: readonly { sleeve: string | null; long: boolean; thigh: stri
 export function clothes(which: number): Shape {
   if (which === 0) {
     // A summer dress with dots.
-    const parts = [torso('#2f9fe0'), skirt([[0.182, 0.3], [0.235, 0.14], [0.29, -0.04], [0.325, -0.16]], '#2f9fe0', 1.06), band(0.183, 0.022, 0.3, '#fff6e2'), band(0.32, 0.014, -0.155, '#fff6e2', SATIN, 1.06), band(0.115, 0.026, 0.745, '#fff6e2'), ...puffs('#2f9fe0')]
-    for (const [n, r, h] of [[8, 0.252, 0.08], [10, 0.298, -0.07]] as const) for (let i = 0; i < n; i++) { const a = ((i + (n === 8 ? 0.5 : 0)) / n) * Math.PI * 2; parts.push(button(0.034, '#fff6e2').rotateY(a).translate(Math.sin(a) * r, BODY_AT + h, Math.cos(a) * r * 1.06)) }
+    const parts = [torso('#2f9fe0'), skirt([[0.182, 0.3], [0.235, 0.14], [0.29, -0.04], [0.325, -0.16]], '#2f9fe0', 1.2), band(0.183, 0.022, 0.3, '#fff6e2'), band(0.32, 0.014, -0.155, '#fff6e2', SATIN, 1.2), band(0.115, 0.026, 0.745, '#fff6e2'), ...puffs('#2f9fe0')]
+    for (const [n, r, h] of [[8, 0.252, 0.08], [10, 0.298, -0.07]] as const) for (let i = 0; i < n; i++) { const a = ((i + (n === 8 ? 0.5 : 0)) / n) * Math.PI * 2; parts.push(button(0.034, '#fff6e2').rotateY(a).translate(Math.sin(a) * r, BODY_AT + h, Math.cos(a) * r * 1.2)) }
     for (const [a, h] of [[0.35, 0.45], [-0.35, 0.45], [0, 0.58], [Math.PI, 0.55], [Math.PI - 0.5, 0.42], [Math.PI + 0.5, 0.42]] as const) parts.push(onBody(button(0.03, '#fff6e2'), a, h))
     return join(parts)
   }
@@ -296,7 +299,7 @@ export function arm(who: Who, side: number, colour: string, sleeve: string | nul
   return join(parts)
 }
 /** A leg is two halves: the thigh hangs from the hip at 0 and the shin from the knee at 0, with its shoe, hoof or paw. */
-export const thigh = (colour: string, covered: boolean): Shape => join([paint(rod([0, 0.03, 0], [0, -THIGH, 0], covered ? 0.1 : 0.085, covered ? 0.074 : 0.06, 12), colour, SATIN), paint(ball(covered ? 0.074 : 0.06, [0, -THIGH, 0], [1, 1, 1], 10), colour, SATIN)])
+export const thigh = (colour: string, covered: boolean): Shape => join([paint(rod([0, 0.03, 0], [0, -THIGH, 0], covered ? 0.095 : 0.085, covered ? 0.074 : 0.06, 12), colour, SATIN), paint(ball(covered ? 0.074 : 0.06, [0, -THIGH, 0], [1, 1, 1], 10), colour, SATIN)])
 export function shin(who: Who, colour: string, covered: boolean): Shape {
   const { beater } = BASE[who], parts = [paint(rod([0, 0, 0], [0, -SHIN, 0], covered ? 0.07 : 0.058, covered ? 0.058 : 0.042, 12), colour, SATIN)]
   if (who === 'child') parts.push(paint(rod([0, -SHIN + 0.07, 0], [0, -SHIN, 0], 0.052, 0.05, 12), C.cream, SATIN), paint(ball(0.075, [0, -SHIN - 0.012, 0.045], [0.92, 0.72, 1.75], 14), beater, ENAMEL), paint(ball(0.078, [0, -SHIN - 0.045, 0.045], [0.94, 0.36, 1.78], 14), C.cream, SATIN))
