@@ -28,8 +28,8 @@ function submitted(stage: Stage): { draws: number; triangles: number } {
 }
 
 describe('a frame', () => {
-  it.each([false, true])('stays inside its budget through a whole round (two children: %s)', (two) => {
-    const stage = new Stage(), race = new Race({ ...freshSave(5), two, shown: true })
+  it.each([[5, false], [5, true], [2, true], [8, true], [13, true], [21, true], [49, true]] as const)('stays inside its budget through a whole round (round %i, two children: %s)', (seed, two) => {
+    const stage = new Stage(), race = new Race({ ...freshSave(seed), look: { face: 1, hair: 5, clothes: 5, worn: 4 }, look2: { face: 2, hair: 4, clothes: 4, worn: 5 }, two, shown: true })
     stage.resize(W, H)
     let draws = 0, triangles = 0
     race.press({ what: 'hair', of: 'me' }, 'me', 0)

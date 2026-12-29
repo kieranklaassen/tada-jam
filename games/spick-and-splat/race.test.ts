@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { FLIGHT, LANE, LAST_TURN, REACH, RUN_X, TURN_EVERY, lengthOf, rowAt, turnAt, turnsLeft } from './course'
-import { GATES, GATE_KINDS, ROUND, gateOn, plain, rowsOf, through, worth } from './gates'
+import { GATES, GATE_KINDS, ROUNDS, ROWS, SPOTS, castOf, gateOn, plain, rowsOf, through, worth } from './gates'
 import { WREATH, glance, verdict, wreathAt } from './judging'
 import { RIVALS } from './looks'
 import { Race } from './race'
@@ -40,24 +40,43 @@ const share = (rival: number, choose: Choice, dodge: boolean, won: 'me' | 'rival
 
 describe('the gates', () => {
   it('each leaves its own mark, and only there', () => {
-    const leaves = { shower: { face: 1 }, mud: { face: -1 }, gown: { clothes: 1 }, sack: { clothes: -1 }, coil: { hair: 1 }, nest: { hair: -1 }, jewels: { front: 1 }, sauce: { front: -1 }, sling: {} } as const
+    const leaves = { shower: { face: 1 }, paint: { face: 1 }, mud: { face: -1 }, pie: { face: -1 }, gown: { clothes: 1 }, suit: { clothes: 1 }, sack: { clothes: -1 }, bag: { clothes: -1 }, coil: { hair: 1 }, blooms: { hair: 1 }, nest: { hair: -1 }, goo: { hair: -1 }, jewels: { front: 1 }, stars: { front: 1 }, sauce: { front: -1 }, ice: { front: -1 }, sling: {} } as const
     for (const kind of GATE_KINDS) expect(through(plain(), kind), kind).toEqual({ ...plain(), ...leaves[kind] })
   })
-  it('a shower takes the sauce off and leaves jewels on', () => {
-    expect(through(through(plain(), 'sauce'), 'shower')).toEqual({ ...plain(), face: 1 })
+  it('a shower takes sauce and ice cream off and leaves jewels on, and paint takes nothing off', () => {
+    for (const spilt of ['sauce', 'ice'] as const) {
+      expect(through(through(plain(), spilt), 'shower')).toEqual({ ...plain(), face: 1 })
+      expect(through(through(plain(), spilt), 'paint')).toEqual({ ...plain(), face: 1, front: -1 })
+    }
     expect(through(through(plain(), 'jewels'), 'shower')).toEqual({ ...plain(), face: 1, front: 1 })
   })
-  it('every round has something fine in every row, every spot in it, and two different gates', () => {
+  it('every round has something fine for every spot, two different gates in a row, and things from its own cast', () => {
     const rounds = new Set<string>()
     for (const seed of SEEDS) {
       const rows = rowsOf(seed)
       rounds.add(JSON.stringify(rows))
-      expect(rows).toHaveLength(ROUND.length)
+      expect(rows).toHaveLength(ROWS)
       const fine = rows.flatMap((row) => [row.left, row.right]).filter((gate) => gate !== 'sling' && GATES[gate].mark > 0)
       expect(new Set(fine).size).toBe(4)
-      for (const row of rows) { expect(row.left).not.toBe(row.right); expect(rowsOf(seed)).toEqual(rows) }
+      const things = Object.values(castOf(seed)).flatMap((two) => [two.fine, two.foul])
+      for (const row of rows) { expect(row.left).not.toBe(row.right); for (const gate of [row.left, row.right]) if (gate !== 'sling') expect(things).toContain(gate) }
+      expect(rowsOf(seed)).toEqual(rows)
     }
     expect(rounds.size).toBe(SEEDS.length)
+  })
+  it('over a few rounds everything comes by, and every way a round can go', () => {
+    const things = new Set<string>(), ways = new Set<string>()
+    for (const seed of SEEDS) {
+      const rows = rowsOf(seed)
+      for (const row of rows) { things.add(row.left); things.add(row.right) }
+      const good = (gate: (typeof rows)[number]['left']): boolean => gate === 'sling' || GATES[gate].mark > 0
+      ways.add(rows.map((row) => (row.left === 'sling' || row.right === 'sling' ? 's' : row.turning ? 't' : good(row.left) && good(row.right) ? 'f' : !good(row.left) && !good(row.right) ? 'w' : 'p')).join(''))
+    }
+    expect(things.size).toBe(GATE_KINDS.length)
+    expect(ways.size).toBe(ROUNDS.length)
+    for (const round of ROUNDS) { expect(round).toHaveLength(ROWS); expect(round[0]).toMatch(/plain|two/); expect(round[ROWS - 1]).toBe('sling') }
+    expect(new Set(SEEDS.map((seed) => JSON.stringify(castOf(seed)))).size).toBeGreaterThan(20)
+    for (const spot of SPOTS) expect(castOf(3)[spot].fine).not.toBe(castOf(3)[spot].foul)
   })
   it('turning gates end as they are run through, and the last turn leaves time to swerve', () => {
     expect(turnAt(0)).toBe(0)
@@ -183,14 +202,14 @@ describe('two children', () => {
 
 describe('the sling', () => {
   const slung = (move: boolean): Race => {
-    const race = start(0, SEEDS.find((seed) => rowsOf(seed)[2].left === 'sling' && rowsOf(seed)[2].right !== 'shower' && rowsOf(seed).slice(0, 2).every((row) => row.right !== 'mud'))!, true)
+    const race = start(0, SEEDS.find((seed) => rowsOf(seed)[2].left === 'sling' && rowsOf(seed)[2].right !== castOf(seed).face.fine && rowsOf(seed).slice(0, 2).every((row) => row.right !== castOf(seed).face.foul))!, true)
     const side: Choice = (_, i, who) => (i === 2 ? (who === 'me' ? -1 : 1) : 1)
     let landed = false
     play(race, side, move, side, (r) => { if (r.d > rowAt(2) + FLIGHT * 9 && !landed) { landed = true; r.phase = 'judge' } })
     return race
   }
   it('hits whoever stays where they were, and misses whoever moves', () => {
-    expect(slung(false).other.gate).toBe('mud')
+    expect(slung(false).other.gate).toBe(slung(false).cast.face.foul)
     expect(slung(false).marks('rival').face).toBe(-1)
     expect(slung(true).marks('rival').face).not.toBe(-1)
     expect(slung(true).puddles).toHaveLength(1)
@@ -378,7 +397,7 @@ describe('put away', () => {
     const save = deserialize({ v: 1, look: { hair: 99, face: 2 }, phase: 'done', me: { hair: 7, face: -1 } }, 4)
     expect(save.look).toEqual({ face: 2, hair: 0, clothes: 0, worn: 0 })
     expect(save.me).toEqual({ ...plain(), face: -1 })
-    expect(save.d).toBe(lengthOf(ROUND.length))
+    expect(save.d).toBe(lengthOf(ROWS))
   })
   it('stays far under the cap', () => { expect(JSON.stringify(serialize(freshSave(2 ** 32 - 1))).length).toBeLessThan(2000) })
 })

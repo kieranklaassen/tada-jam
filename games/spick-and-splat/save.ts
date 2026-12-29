@@ -1,4 +1,4 @@
-import { ROUND, SPOTS, plain, type Mark, type Marks } from './gates'
+import { ROWS, SPOTS, plain, type Mark, type Marks } from './gates'
 import { COUNTS, PARTS, RIVALS, type Look } from './looks'
 import { REACH, lengthOf } from './course'
 
@@ -56,7 +56,7 @@ export function deserialize(raw: unknown, seed: number): Save {
   const base: Save = { ...fresh, two: raw.two === true, look: lookFrom(raw.look, fresh.look), look2: lookFrom(raw.look2, fresh.look2), rival: whole(raw.rival, RIVALS.length, 0), seed: whole(raw.seed, 2 ** 32, fresh.seed), shown: raw.shown === true }
   // A round is only taken up again whole: with no place on the track it starts over, dressed as it was.
   if ((raw.phase !== 'run' && raw.phase !== 'done') || (raw.phase === 'run' && typeof raw.d !== 'number')) return base
-  const end = lengthOf(ROUND.length)
+  const end = lengthOf(ROWS)
   return { ...base, phase: raw.phase, d: raw.phase === 'done' ? end : between(raw.d, 0, end, 0), x: between(raw.x, -REACH, REACH, 0), rx: between(raw.rx, -REACH, REACH, 0), me: marksOf(raw.me), other: marksOf(raw.other) }
 }
 

@@ -1,7 +1,7 @@
 // What a runner is made of: the four choices a child makes at the start, and
 // who else runs. Plain numbers and names, no picture.
 
-export const FACES = 5, HAIRS = 4, CLOTHES = 4, WORN = 4
+export const FACES = 5, HAIRS = 6, CLOTHES = 6, WORN = 6
 export type Look = { face: number; hair: number; clothes: number; worn: number }
 export type Part = keyof Look
 export const COUNTS: Readonly<Record<Part, number>> = { face: FACES, hair: HAIRS, clothes: CLOTHES, worn: WORN }

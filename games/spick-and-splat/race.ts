@@ -1,7 +1,7 @@
 import type { HapticKind } from '../types'
 import type { Note } from './audio'
 import { BAR, FLIGHT, HIT, HOMING, LANE, REACH, keepOff, lengthOf, paceAt, rowAt, turnsLeft } from './course'
-import { GATES, SHOWN, gateOn, plain, rowsOf, through, type GateKind, type Marks, type Row } from './gates'
+import { FIRST_CAST, GATES, SHOWN, castOf, gateOn, plain, rowsOf, through, type Cast, type GateKind, type Marks, type Row } from './gates'
 import { ARRIVE, OVER, SHAKE, WREATH, WREATH_ON, glance, has, verdict, type Side, type Verdict } from './judging'
 import { RIVALS, following, lookOf, type Look, type Part, type RivalKind, type Who } from './looks'
 import { MINDS, chooses, dodges } from './rival'
@@ -61,6 +61,8 @@ export class Race {
   speed = 0
   resting = false
   rows: readonly Row[]
+  /** What hangs in this round's gates and is thrown in it. */
+  cast: Cast
   readonly me: Runner
   readonly other: Runner
   verdict: Verdict | null = null
@@ -96,6 +98,7 @@ export class Race {
     this.saved = saved
     this.demo = demo
     this.rows = demo ? SHOWN : rowsOf(saved.seed)
+    this.cast = demo ? FIRST_CAST : castOf(saved.seed)
     this.d = saved.phase === 'dress' ? 0 : saved.d
     this.me = runner(saved.x)
     this.other = runner(saved.rx)
@@ -369,7 +372,7 @@ export class Race {
       shot.t += dt
       if (shot.t < FLIGHT) continue
       this.shots.splice(i, 1)
-      if (Math.abs(this.runner(shot.to).x - shot.x) < HIT) this.mark(shot.to, 'mud')
+      if (Math.abs(this.runner(shot.to).x - shot.x) < HIT) this.mark(shot.to, this.cast.face.foul)
       else { this.puddles.push({ side: shot.to, x: shot.x, d: this.d, at: this.time }); this.cues.push(voices.missed) }
     }
   }
@@ -414,6 +417,7 @@ export class Race {
     this.t = 0
     this.verdict = null
     this.rows = this.demo ? SHOWN : rowsOf(this.saved.seed)
+    this.cast = this.demo ? FIRST_CAST : castOf(this.saved.seed)
     this.me.x = this.other.x = 0
   }
 

@@ -16,7 +16,7 @@ export type Mind = {
   dodges: number
 }
 export const MINDS: Readonly<Record<RivalKind, Mind>> = {
-  // Loves a puddle more than the wreath, and slinging most of all.
+  // Loves a puddle or a pie more than the wreath, and slinging most of all.
   pig: { sees: 9, sharp: 0.88, turning: 0.75, dodges: 0.55 },
   // Goes where the child goes, unless she sees that it is a mess.
   parrot: { sees: 7, sharp: 0.93, turning: 0.84, dodges: 0.74 },
@@ -33,7 +33,7 @@ export function chooses(kind: RivalKind, seed: number, at: number, row: Row, min
   const value = (side: -1 | 1): number => {
     const gate = side < 0 ? row.left : row.right
     if (kind === 'cat' && gate === 'shower') return -0.5
-    if (kind === 'pig' && gate === 'mud' && !row.turning) return 2
+    if (kind === 'pig' && (gate === 'mud' || gate === 'pie') && !row.turning) return 2
     return worth(mine, gate, theirs) + (kind === 'parrot' && side === child ? 1.2 : 0)
   }
   const a = value(-1), b = value(1), better: -1 | 1 = a > b ? -1 : b > a ? 1 : roll(seed, at, 3) < 0.5 ? -1 : 1
