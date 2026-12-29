@@ -1,10 +1,12 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 import { LANE, NEAREST, REACH, RUN_X, rowAt } from './course'
+import { GATE_KINDS } from './gates'
 import { RIVALS } from './looks'
 import { Race } from './race'
 import { freshSave } from './save'
 import { Stage } from './view/stage3d'
+import { cog, sign } from './view/things'
 
 // Nobody's arms go through the posts of a gate, wherever in its lane a runner
 // goes and whatever its gait is doing at that moment.
@@ -61,5 +63,26 @@ describe('on the bars', () => {
       stage.dispose()
     }
     expect(lowest, where).toBeGreaterThan(-0.03)
+  })
+})
+
+// Both signs of a turning pair swing a little and nod as they go round, and pass the cog between them.
+describe('on the axle', () => {
+  it.each(GATE_KINDS)('the %s clears the cog', (kind) => {
+    const SWING = 0.22, NOD = 0.17, v = new THREE.Vector3(), wheel = cog().attributes.position, thing = sign(kind).attributes.position
+    let wide = 0, low = 9, high = 0
+    for (let i = 0; i < wheel.count; i++) {
+      v.fromBufferAttribute(wheel as THREE.BufferAttribute, i)
+      if (v.y < 3.5) continue
+      wide = Math.max(wide, Math.hypot(v.x, v.z)); low = Math.min(low, v.y); high = Math.max(high, v.y)
+    }
+    let nearest = 9
+    for (let i = 0; i < thing.count; i++) for (const swing of [-SWING, 0, SWING]) for (const lane of [-1, 1]) {
+      v.fromBufferAttribute(thing as THREE.BufferAttribute, i)
+      if (v.y + 4 + NOD < low || v.y + 4 - NOD > high) continue
+      v.applyAxisAngle(THREE.Object3D.DEFAULT_UP, swing)
+      nearest = Math.min(nearest, Math.hypot(v.x + lane * LANE, v.z))
+    }
+    expect(nearest).toBeGreaterThan(wide)
   })
 })

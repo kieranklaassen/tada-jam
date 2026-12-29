@@ -11,7 +11,7 @@ export const REACH = 1.34, LANE = 1.12
 /** One bar and the gap after it: one footfall. */
 export const BAR = 1.3
 /** The pace at the first row and at the last. The tune gets faster under everybody's feet. */
-export const PACE = 6.4, FAST = 9.4
+export const PACE = 5.2, FAST = 7
 const FIRST_ROW = 17, ROW_GAP = 16, RUN_OUT = 14
 
 export const rowAt = (i: number): number => FIRST_ROW + i * ROW_GAP
@@ -45,7 +45,7 @@ export function between(d: number, rows: number): number {
  * coming and too little for whoever did not. How many swaps there are is dealt, three or four, so where the gates
  * hung when they came in sight does not say where they will be.
  */
-export const LAST_TURN = 3.9, TURN_EVERY = 3 * BAR, TURNS = 4, TURN_LONG = 1
+export const LAST_TURN = 3.1, TURN_EVERY = 3 * BAR, TURNS = 4, TURN_LONG = 1
 /** How many swaps are still to come, `gap` before the row. */
 export const turnsLeft = (gap: number, turns = TURNS): number => Math.min(turns, Math.max(0, Math.floor((gap - LAST_TURN) / TURN_EVERY) + 1))
 /** How far round the pair is, in half turns: a whole number except while it swaps. At 0 it stands as it will be run through. */
