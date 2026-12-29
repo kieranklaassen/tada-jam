@@ -97,6 +97,7 @@ export const SHELVES: readonly Shelf[] = [
       'hungry-hole': 'Swallow a carnival, then burp it back up as a float.',
       'hop-across': 'Lead three small rabbits over roads, rivers and rails.',
       'lane-runner': 'Run a fox and its cargo around the pond.',
+      'spick-and-splat': 'Race a friend through showers and mud. The tidiest wins.',
       'brick-buster': 'Flick a ball into bricks with faces. Wet, hot or heavy.',
       'egg-heist': 'Sneak a raccoon past a goose who punts what she sees.',
       'deep-sea-fishing': 'Pick a bait and find out who bites, steals or bolts.',
