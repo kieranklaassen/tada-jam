@@ -1,6 +1,6 @@
 import type { HapticKind } from '../types'
 import type { Note } from './audio'
-import { BAR, FLIGHT, HIT, HOMING, LANE, REACH, STAND_X, keepOff, lengthOf, paceAt, rowAt, turnsLeft } from './course'
+import { BAR, FLIGHT, HIT, HOMING, LANE, REACH, keepOff, lengthOf, paceAt, rowAt, turnsLeft } from './course'
 import { GATES, SHOWN, gateOn, plain, rowsOf, through, type GateKind, type Marks, type Row } from './gates'
 import { ARRIVE, OVER, SHAKE, WREATH, WREATH_ON, glance, has, verdict, type Side, type Verdict } from './judging'
 import { RIVALS, following, lookOf, type Look, type Part, type RivalKind, type Who } from './looks'
@@ -18,7 +18,7 @@ import * as voices from './voices'
 
 export type Target = { what: Part; of: Side } | { what: 'runner'; of: Side } | { what: 'bell' | 'solo' | 'duel' | 'judge' | 'track' }
 export type Phase = 'dress' | 'run' | 'judge' | 'rewind'
-/** The same thing in seconds for every machine: a longer frame is played in steps this long. */
+/** The rules run in steps this long, so they play the same on every machine. */
 const STEP = 1 / 60
 /** With no finger for this long in a run, both stop and wait. */
 export const PATIENCE = 9
@@ -40,7 +40,7 @@ export type Runner = {
   changed: Record<Part, number>
 }
 export type Splash = { who: Side; gate: GateKind }
-/** A blob in the air: at whom, from which side of the other run, where in the run it comes down, and how long it has flown. */
+/** A blob in the air: at whom, where across the thrower's run it left from, where across the other's it comes down, and how long it has flown. */
 export type Shot = { to: Side; from: number; x: number; t: number; row: number }
 /** A blob that missed, on the bars. */
 export type Puddle = { side: Side; x: number; d: number; at: number }
@@ -89,7 +89,7 @@ export class Race {
   private rung = false
   private shaken = false
   private taps = 0
-  /** What the rival has made up its mind to do about the next row, and about what is in the air. */
+  /** Which side the rival has decided on, and for which row. */
   private mind = { row: -1, side: -1 as -1 | 1 }
 
   constructor(saved: Save, demo = false) {
@@ -176,9 +176,12 @@ export class Race {
     }
     // The track rings under a finger as it does under a foot, one bar after another.
     const bar = 1 + (this.taps++ % 6)
-    for (const side of ['me', 'rival'] as const) this.struck.push({ bar, side, at: this.time })
+    this.strike(bar)
     this.cues.push(voices.bar(stepOf(bar), false))
   }
+
+  /** The same bar of both runs. */
+  private strike(bar: number): void { this.struck.push({ bar, side: 'me', at: this.time }, { bar, side: 'rival', at: this.time }) }
 
   private nextRival(): void {
     this.saved.rival = (this.saved.rival + 1) % RIVALS.length
@@ -189,7 +192,7 @@ export class Race {
   }
 
   private change(side: Side, part: Part): void {
-    const look = side === 'me' ? this.saved.look : this.saved.look2
+    const look = this.look(side)
     look[part] = following(look, part)
     this.runner(side).changed[part] = this.time
     this.tried = true
@@ -250,10 +253,10 @@ export class Race {
     if (this.dirty !== 'now') this.dirty = when
   }
 
-  /** The game is put away: where everybody is goes into the save, and what is in the air never comes down. */
+  /** The game is put away: where everybody is goes into the save. All stands still where it is, and what is in the air stays there. */
   rest(): void {
     this.me.finger = this.other.finger = false
-    if (this.phase === 'run') { this.resting = true; this.shots.length = 0 }
+    if (this.phase === 'run') { this.resting = true; this.speed = 0 }
     this.keep('now')
   }
 
@@ -262,7 +265,8 @@ export class Race {
   private owed = 0
   advance(seconds: number): void {
     this.owed += seconds
-    while (this.owed >= STEP - 1e-9) { this.owed -= STEP; this.step(STEP) }
+    // To the nearest step: frames a hair short or long of one still get one each.
+    while (this.owed >= STEP / 2) { this.owed -= STEP; this.step(STEP) }
   }
 
   private step(dt: number): void {
@@ -284,7 +288,7 @@ export class Race {
     this.d = Math.min(this.end, this.d + paceAt(this.d, this.end) * this.speed * dt)
     const bar = Math.floor(this.d / BAR)
     if (bar !== Math.floor(before / BAR)) {
-      this.struck.push({ bar, side: 'me', at: this.time }, { bar, side: 'rival', at: this.time })
+      this.strike(bar)
       this.cues.push(voices.bar(stepOf(bar), false), voices.bar(stepOf(bar) + 2, true))
     }
     if (!this.saved.two) this.other.to = this.rivalWants()
@@ -295,7 +299,7 @@ export class Race {
     this.fly(dt * this.speed)
     this.rows.forEach((row, i) => {
       const at = rowAt(i)
-      if (row.turning && turnsLeft(at - before) !== turnsLeft(at - this.d)) this.cues.push(voices.turning(turnsLeft(at - this.d)))
+      if (row.turning && turnsLeft(at - before, row.turns) !== turnsLeft(at - this.d, row.turns)) this.cues.push(voices.turning(turnsLeft(at - this.d)))
       if (before < at && this.d >= at) { this.pass('me', row, i); this.pass('rival', row, i) }
     })
     if (this.d >= this.end) this.arrive()
@@ -310,8 +314,9 @@ export class Race {
     if (i < 0) return x
     if (rowAt(i) - this.d > MINDS[this.rival].sees) return x < 0 ? -LANE * 0.6 : LANE * 0.6
     const child = this.me.to < 0 ? -1 : 1
-    // The parrot keeps an eye on the child until late. The others make up their minds once.
+    // The round shown by itself has its sides fixed.
     if (this.demo) return i === 0 ? LANE : -LANE
+    // The parrot keeps an eye on the child until late. The others make up their minds once.
     if (this.mind.row !== i || (this.rival === 'parrot' && rowAt(i) - this.d > 4.4)) this.mind = { row: i, side: chooses(this.rival, this.saved.seed, i, this.rows[i], this.saved.other, this.saved.me, child) }
     return this.mind.side * LANE
   }
@@ -399,7 +404,7 @@ export class Race {
     const k = clamp(this.t / this.lasts, 0, 1), before = this.d
     this.d = this.from * (1 - smooth(k))
     const bar = Math.floor(this.d / BAR)
-    if (bar !== Math.floor(before / BAR)) this.struck.push({ bar, side: 'me', at: this.time }, { bar, side: 'rival', at: this.time })
+    if (bar !== Math.floor(before / BAR)) this.strike(bar)
     // Each down one side of its run, clear of every post, and to its place once the first row is behind it.
     const home = this.d < rowAt(0) - 4 || this.d > this.end - 4
     for (const [one, x] of [[this.me, home ? 0 : -LANE], [this.other, home ? 0 : LANE]] as const) { one.x += (x - one.x) * Math.min(1, dt * 14); one.vx = 0; one.to = one.x }
@@ -414,15 +419,13 @@ export class Race {
 
   // --- what the picture asks -----------------------------------------------------
 
-  /** Where somebody stands up on its stand and how far down the track, 0..1 of each. */
+  /** How far the two are up on to the stands, 0..1. */
   get onStand(): number { return this.phase === 'judge' ? smooth(this.t / (ARRIVE * 0.6)) : this.phase === 'rewind' ? 1 - smooth(this.t / 0.3) : 0 }
   /** The winner's stand goes up when the wreath is on. Shared, neither does. */
   raised(side: Side): number { return this.verdict?.wreath === side ? STAND.up * (this.phase === 'rewind' ? 1 - smooth(this.t / 0.3) : smooth(this.wreathOn(side) * 2 - 1)) : 0 }
   height(side: Side): number { return STAND.high * this.onStand + this.raised(side) + this.hop * 0.7 }
   /** Up on to the stands, and off them again. */
   private get hop(): number { return this.phase === 'judge' || this.phase === 'rewind' ? Math.sin(clamp(this.t / (this.phase === 'judge' ? ARRIVE * 0.6 : 0.3), 0, 1) * Math.PI) : 0 }
-  /** The stands are nearer to each other than the runs are. */
-  get standX(): number { return STAND_X }
   depth(): number { return this.phase === 'judge' ? this.end + STAND.on * this.onStand : this.d }
 
   /** Whether that one's wreath is on its way or on: 0..1. */

@@ -1,26 +1,27 @@
 import * as THREE from 'three'
 import { BAR, FLIGHT, LANE, RUN_X, STAND_X, lengthOf, rowAt, turnAt } from '../course'
-import { GATES, GATE_KINDS, type GateKind } from '../gates'
+import { GATES, GATE_KINDS, ROUND, type GateKind } from '../gates'
 import { WREATH, glance, wreathAt, type Side } from '../judging'
-import { COUNTS, PARTS, type Part } from '../looks'
+import { PARTS, following, type Part } from '../looks'
 import type { Race, Target } from '../race'
 import { stepOf } from '../tune'
-import { ENAMEL, FELT, RAINBOW, SATIN, ball, join, makeLook, paint, type Shape } from './look'
+import { C, ENAMEL, FELT, RAINBOW, SATIN, ball, join, makeLook, paint, type Shape } from './look'
 import * as parts from './parts'
 import { Runner3D, Wardrobe, acting } from './runner3d'
 import * as things from './things'
 
-// The scene, built once and then only posed. It reads the race and changes
-// nothing in it. Everything there is many of is instanced; whatever comes and
+// The scene, built once and then only posed. It reads the race; the one thing it
+// changes is to empty `splashes` once it has drawn them. Everything there is many of is instanced; whatever comes and
 // goes is hidden and not removed.
 
 export type Guide = { targets: readonly Target[]; glow: number; hand: { x: number; y: number; press: number; opacity: number } | null }
 export type Pixel = { x: number; y: number }
 
 const SIDES = [['me', -1], ['rival', 1]] as const
+const signOf = (side: Side): -1 | 1 => (side === 'me' ? -1 : 1)
 /** How far from the middle the two stand at the start: near to each other, and then each runs out into its own run. */
 const START_X = 1.27, RACK_X = 3
-const LONG = lengthOf(9) + 4, BARS = Math.ceil(LONG / BAR), FROM = -4
+const LONG = lengthOf(ROUND.length) + 4, BARS = Math.ceil(LONG / BAR), FROM = -4
 const BITS = 150, DROPS = 5
 /** Where the haze has swallowed everything. */
 const FAR = 95
@@ -32,12 +33,12 @@ const PLAYER = ['#ff8a1f', '#2f9fe0'] as const
 /** The colour of a bar follows its note. */
 const barHue = (bar: number): number => ((stepOf(bar) % 8) + 8) % 8
 const drop3d = (): Shape => paint(ball(1, [0, 0, 0], [1, 1, 1], 7), '#ffffff', ENAMEL)
-const puddle3d = (): Shape => join([[0, 0, 0.6], [0.5, 0.2, 0.34], [-0.45, 0.34, 0.3], [-0.2, -0.52, 0.32], [0.42, -0.42, 0.22]].map(([x, z, r]) => paint(ball(r, [x, 0, z], [1, 0.12, 1], 12), '#7a4a24', SATIN)))
+const puddle3d = (): Shape => join([[0, 0, 0.6], [0.5, 0.2, 0.34], [-0.45, 0.34, 0.3], [-0.2, -0.52, 0.32], [0.42, -0.42, 0.22]].map(([x, z, r]) => paint(ball(r, [x, 0, z], [1, 0.12, 1], 12), C.mud, SATIN)))
 const paintGround = (shape: Shape): Shape => paint(shape, (x, _, z) => ['#57a765', '#5dad69', '#64b56d', '#59aa62'][Math.abs(Math.round(Math.sin(x * 0.31 + z * 0.17) * 1.6 + Math.cos(z * 0.23 - x * 0.11) * 1.6)) % 4], FELT)
 const SPLATS = [[-0.35, 1.05, 0.3], [0.5, 1.4, 0.26], [0.1, 2.75, 0.22], [-0.72, 2.0, 0.22], [0.66, 2.2, 0.2], [-0.1, 0.75, 0.24], [0.3, 1.95, 0.16], [-0.5, 1.5, 0.2], [0.75, 0.95, 0.26]] as const
 
 export function runnerX(race: Race, side: Side): number {
-  const s = side === 'me' ? -1 : 1, one = race.runner(side), middle = mix(START_X, RUN_X, ease(race.d / 7))
+  const s = signOf(side), one = race.runner(side), middle = mix(START_X, RUN_X, ease(race.d / 7))
   return mix(s * middle + one.x, s * STAND_X, race.onStand)
 }
 
@@ -57,6 +58,8 @@ export class Stage {
   private readonly frames: Record<'fine' | 'foul' | 'sling' | 'cog', THREE.InstancedMesh>
   private readonly signs = new Map<GateKind, THREE.InstancedMesh>()
   private readonly drops: THREE.InstancedMesh
+  /** What comes down in a gate. */
+  private readonly wet: Partial<Record<GateKind, THREE.Color>> = { shower: new THREE.Color('#7fd3f7'), mud: new THREE.Color('#6b3f1f'), sauce: new THREE.Color(C.sauce) }
   private readonly bits: THREE.InstancedMesh
   private readonly bitState = Array.from({ length: BITS }, () => ({ x: 0, y: -9, z: 0, vx: 0, vy: 0, vz: 0, r: 0, life: 0 }))
   private nextBit = 0
@@ -113,11 +116,12 @@ export class Stage {
         this.put(this.screws, i * 2 + (s > 0 ? 1 : 0), s * RUN_X, 0, -(i + FROM + 0.5) * BAR)
       }
     }
-    this.frames = { fine: this.many('gates-fine', things.fineArch(), 36), foul: this.many('gates-foul', things.foulArch(), 36), sling: this.many('gates-sling', things.slingArch(), 18), cog: this.many('axles', things.cog(), 18) }
-    for (const kind of GATE_KINDS) this.signs.set(kind, this.many(`sign-${kind}`, things.sign(kind), 18))
-    this.drops = this.many('drops', drop3d(), 36 * DROPS)
+    this.frames = { fine: this.many('gates-fine', things.fineArch(), ROUND.length * 4), foul: this.many('gates-foul', things.foulArch(), ROUND.length * 4), sling: this.many('gates-sling', things.slingArch(), ROUND.length * 2), cog: this.many('axles', things.cog(), ROUND.length * 2) }
+    for (const kind of GATE_KINDS) this.signs.set(kind, this.many(`sign-${kind}`, things.sign(kind), ROUND.length * 2))
+    this.drops = this.many('drops', drop3d(), ROUND.length * 4 * DROPS)
     this.bits = this.many('bits', drop3d(), BITS)
     this.blobs = this.many('blobs', drop3d(), 4)
+    for (let i = 0; i < 4; i++) this.blobs.setColorAt(i, this.c.set('#6b3f1f'))
     this.puddles = this.many('puddles', puddle3d(), 6)
 
     // The meadow, and what grows on it.
@@ -165,7 +169,8 @@ export class Stage {
       eyes: this.mesh('judge-eyes', things.judgeEyes(), this.judge), pupils: this.mesh('judge-pupils', things.judgePupils(), this.judge), browL: this.mesh('judge-brow-left', things.judgeBrow(-1), this.judge), browR: this.mesh('judge-brow-right', things.judgeBrow(1), this.judge),
       lipL: this.mesh('moustache-left', things.moustache(-1), this.judge), lipR: this.mesh('moustache-right', things.moustache(1), this.judge), mouth: this.mesh('judge-mouth', things.judgeMouth(), this.judge),
     }
-    this.splats = this.many('judge-splats', puddle3d(), 9, this.judge)
+    this.splats = this.many('judge-splats', puddle3d(), SPLATS.length, this.judge)
+    SPLATS.forEach((_, i) => this.splats.setColorAt(i, this.c.set(i % 3 === 2 ? C.sauce : i % 2 ? C.mudDark : C.mud)))
     this.glass = this.mesh('reading-glass', things.glass(), this.endGroup)
     this.glass.userData.jamObject = 'reading-glass'
     const clear = new THREE.MeshBasicMaterial({ color: '#dff6ff', transparent: true, opacity: 0.24, depthWrite: false }), disc = new THREE.CircleGeometry(0.42, 28)
@@ -186,7 +191,7 @@ export class Stage {
     this.rings = this.decal('player-rings', hoop, paintOn, 2)
     this.landing = this.decal('landing-rings', hoop, paintOn, 4)
     SIDES.forEach((_, i) => this.rings.setColorAt(i, this.c.set(PLAYER[i])))
-    for (let i = 0; i < 4; i++) this.landing.setColorAt(i, this.c.set('#5a3318'))
+    for (let i = 0; i < 4; i++) this.landing.setColorAt(i, this.c.set(C.mudDark))
     const halo = new THREE.SpriteMaterial({ map: look.round, color: '#fff3a0', transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false })
     this.glow = Array.from({ length: 2 }, () => { const one = new THREE.Sprite(halo.clone()); one.name = 'glow'; one.renderOrder = 8; scene.add(one); this.own.push(one.material); return one })
     const glove = new THREE.SpriteMaterial({ map: look.hand, transparent: true, opacity: 0, depthWrite: false, depthTest: false, fog: false, toneMapped: false })
@@ -213,7 +218,7 @@ export class Stage {
     one.frustumCulled = false
     this.shapes.push(shape)
     // Every one has colours of its own from the start, so that they all share one program.
-    for (let i = 0; i < count; i++) { one.setColorAt(i, this.white); this.put(one, i, 0, -9, 0, 0, 0.001) }
+    for (let i = 0; i < count; i++) { one.setColorAt(i, this.white); this.hide(one, i) }
     on.add(one)
     this.own.push(one)
     return one
@@ -231,9 +236,11 @@ export class Stage {
     mesh.setMatrixAt(i, this.m.compose(this.v.set(x, y, z), this.q.setFromEuler(this.e.set(0, turn, roll)), this.s.set(sx, sy, sz)))
     mesh.instanceMatrix.needsUpdate = true
   }
+  /** Out of sight under the ground. */
+  private hide(mesh: THREE.InstancedMesh, i: number): void { this.put(mesh, i, 0, -9, 0, 0, 0.001) }
   private restBar(side: Side, i: number, dip = 0, tip = 0): void {
     // A low bar is longer than a high one.
-    const hue = barHue(i + FROM), s = side === 'me' ? -1 : 1
+    const hue = barHue(i + FROM), s = signOf(side)
     this.put(this.bars[side], i, s * RUN_X, -dip, -(i + FROM + 0.5) * BAR, 0, 1 - hue * 0.014, 1, 1, tip)
   }
   private roll(): number { this.chance = (Math.imul(this.chance, 1664525) + 1013904223) >>> 0; return this.chance / 2 ** 32 }
@@ -306,7 +313,7 @@ export class Stage {
       a.sorry = race.verdict && race.phase === 'judge' && race.verdict.wreath !== 'both' && race.verdict.wreath !== side ? ease((race.t - WREATH - 0.5) / 0.6) : 0
       a.proud = ease(wreath * 2 - 1) * (race.verdict?.wreath === 'both' ? 0.6 : 1)
       const mine = seen?.who === side
-      a.gazeX = race.phase === 'dress' ? (side === 'me' && !race.tried ? -0.45 * s * -1 : -s * 0.5) * (0.5 + 0.5 * Math.sin(race.time * 0.9 + i)) : seen && !mine ? -s * 0.7 : 0
+      a.gazeX = race.phase === 'dress' ? (side === 'me' && !race.tried ? -0.45 : -s * 0.5) * (0.5 + 0.5 * Math.sin(race.time * 0.9 + i)) : seen && !mine ? -s * 0.7 : 0
       a.gazeY = mine ? 0.5 : 0
       for (const part of PARTS) a.fresh[part] = race.time - one.changed[part]
       this.runners[side].update(a)
@@ -351,7 +358,7 @@ export class Stage {
       const z = -rowAt(n), gap = rowAt(n) - race.d
       // Behind the child, or lost in the haze.
       if (gap < -10 || gap > FAR) return
-      const turn = row.turning ? turnAt(gap) * Math.PI : 0, turning = turn % Math.PI !== 0
+      const turn = row.turning ? turnAt(gap, row.turns) * Math.PI : 0, turning = turn % Math.PI !== 0
       for (const [, s] of SIDES) {
         if (row.turning) this.put(this.frames.cog, count.cog++, s * RUN_X, 0, z, turn * 2)
         for (const [kind, lane] of [[row.left, -1], [row.right, 1]] as const) {
@@ -362,11 +369,11 @@ export class Stage {
           const near = Math.max(0, 1 - Math.abs(gap) / 3), bob = Math.sin(race.time * 3 + n + lane) * 0.05 + near * 0.12 * Math.sin(race.time * 20), i = signs.get(kind) ?? 0
           signs.set(kind, i + 1)
           this.put(this.signs.get(kind)!, i, x, 4.0 + bob, zz, turn + Math.sin(race.time * 1.6 + n) * 0.22)
-          const wet = kind === 'shower' ? '#7fd3f7' : kind === 'mud' ? '#6b3f1f' : kind === 'sauce' ? '#e2321f' : null
+          const wet = this.wet[kind]
           if (wet && !turning) for (let k = 0; k < DROPS; k++) {
             const fall = (race.time * (kind === 'shower' ? 1.5 : 0.8) + k / DROPS + k * 0.37) % 1
             this.put(this.drops, drop, x + ((k * 0.41) % 1 - 0.5) * 1.3, 3.1 - fall * 3.0, zz, 0, kind === 'shower' ? 0.055 : 0.09, kind === 'shower' ? 0.2 : 0.13, 0.055)
-            this.drops.setColorAt(drop++, this.c.set(wet))
+            this.drops.setColorAt(drop++, wet)
           }
         }
       }
@@ -386,8 +393,10 @@ export class Stage {
       const marks = race.marks(side), foul = GATE_KINDS.filter((kind) => kind !== 'sling' && GATES[kind].mark < 0 && marks[GATES[kind].spot] < 0)
       this.burst(foul[Math.floor(this.roll() * foul.length)] ?? 'mud', runnerX(race, side), 1.6 + race.height(side), -race.depth(), 2, 0, [-s * 1.2, 2.5, -5.5])
     }
+    let flying = 0
     this.bitState.forEach((bit, i) => {
-      if (bit.life <= 0) { if (bit.y > -5) { bit.y = -9; this.put(this.bits, i, 0, -9, 0, 0, 0.001) } return }
+      if (bit.life <= 0) { if (bit.y > -5) { bit.y = -9; this.hide(this.bits, i) } return }
+      flying++
       bit.life -= step
       bit.vy -= 14 * step
       bit.x += bit.vx * step; bit.y += bit.vy * step; bit.z += bit.vz * step
@@ -395,26 +404,27 @@ export class Stage {
       const r = bit.r * clamp(bit.life * 4, 0, 1)
       this.put(this.bits, i, bit.x, bit.y, bit.z, i, Math.max(0.001, r))
     })
-    for (let i = 0; i < 4; i++) {
+    this.bits.visible = flying > 0
+    this.blobs.visible = this.landing.visible = race.shots.length > 0
+    if (race.shots.length > 0) for (let i = 0; i < 4; i++) {
       const shot = race.shots[i]
-      if (!shot) { this.put(this.blobs, i, 0, -9, 0, 0, 0.001); this.put(this.landing, i, 0, -9, 0, 0, 0); continue }
-      const k = shot.t / FLIGHT, s = shot.to === 'me' ? -1 : 1, x = mix(-s * RUN_X + shot.from, s * RUN_X + shot.x, k)
-      // It keeps up with the runners, over an arc between the two runs, and grows as it comes down.
+      if (!shot) { this.hide(this.blobs, i); this.put(this.landing, i, 0, -9, 0, 0, 0); continue }
+      const k = shot.t / FLIGHT, s = signOf(shot.to), x = mix(-s * RUN_X + shot.from, s * RUN_X + shot.x, k)
+      // It keeps up with the runners, over an arc between the two runs, while the ring where it will land closes in.
       this.put(this.blobs, i, x, 1 + Math.sin(k * Math.PI) * 3.4 - k * 0.6, -race.d, race.time * 9, 0.34 + 0.1 * Math.sin(race.time * 30), 0.36, 0.36)
-      this.blobs.setColorAt(i, this.c.set('#6b3f1f'))
       const r = 1.5 - 0.6 * k + 0.12 * Math.sin(race.time * 24)
       this.put(this.landing, i, s * RUN_X + shot.x, 0.05, -race.d, race.time * 4, r, 1, r)
     }
-    this.blobs.instanceColor!.needsUpdate = true
-    for (let i = 0; i < 6; i++) {
+    this.puddles.visible = race.puddles.length > 0
+    if (race.puddles.length > 0) for (let i = 0; i < 6; i++) {
       const one = race.puddles[race.puddles.length - 1 - i]
-      if (one) this.put(this.puddles, i, (one.side === 'me' ? -1 : 1) * RUN_X + one.x, 0.015, -one.d, one.x * 9, 0.8 * ease((race.time - one.at) / 0.15 + 0.2))
-      else this.put(this.puddles, i, 0, -9, 0, 0, 0.001)
+      if (one) this.put(this.puddles, i, signOf(one.side) * RUN_X + one.x, 0.015, -one.d, one.x * 9, 0.8 * ease((race.time - one.at) / 0.15 + 0.2))
+      else this.hide(this.puddles, i)
     }
   }
 
   private burst(gate: GateKind, x: number, y: number, z: number, n: number, speed: number, push: readonly [number, number, number] = [0, 0, 0]): void {
-    const colours: Readonly<Record<GateKind, readonly string[]>> = { shower: ['#8fdcf5', '#f4fdff', '#4fb4ea'], mud: ['#7a4a24', '#5a3318'], gown: ['#ff9fc6', '#ffcc3d', '#fff6e2'], sack: ['#d8bd8a', '#b9935a'], coil: ['#ffd046', '#ff9fc6', '#fff6e2'], nest: ['#8a5a30', '#c69a55', '#3ea7e0'], jewels: ['#ffcc3d', '#ff3f6d', '#35c5e8'], sauce: ['#e2321f', '#ffc52b', '#ffe9a6'], sling: ['#7a4a24'] }
+    const colours: Readonly<Record<GateKind, readonly string[]>> = { shower: [C.water, C.foam, '#4fb4ea'], mud: [C.mud, C.mudDark], gown: ['#ff9fc6', '#ffcc3d', '#fff6e2'], sack: ['#d8bd8a', '#b9935a'], coil: ['#ffd046', '#ff9fc6', '#fff6e2'], nest: ['#8a5a30', '#c69a55', '#3ea7e0'], jewels: ['#ffcc3d', '#ff3f6d', '#35c5e8'], sauce: [C.sauce, C.mustard, C.noodle], sling: [C.mud] }
     for (let k = 0; k < n; k++) {
       const i = this.nextBit, bit = this.bitState[i], a = this.roll() * 7, out = 1 + this.roll() * 2.6
       this.nextBit = (i + 1) % BITS
@@ -443,17 +453,17 @@ export class Stage {
       group.position.y = side === 'rival' ? -3.4 * (1 - ease((race.time - race.came) / 0.35)) : 0
       const look = race.look(side), skin = parts.SKINS
       for (const part of PARTS) {
-        const next = (look[part] + 1) % COUNTS[part], item = items[part], [x, y, z] = things.TRAYS[part], jump = Math.max(0, 1 - (race.time - race.runner(side).changed[part]) / 0.3)
+        const next = following(look, part), item = items[part], [x, y, z] = things.TRAYS[part], jump = Math.max(0, 1 - (race.time - race.runner(side).changed[part]) / 0.3)
         const then = { ...look, [part]: next }, hue = parts.hairColour('child', then)
         let size = 0.62, lift = 0
-        if (part === 'hair') { item.geometry = this.wardrobe.get(`hair ${next} ${hue}`, () => parts.hair(next, hue, 'child')); size = 0.62; lift = next === 3 ? 0.12 : -0.08 }
+        if (part === 'hair') { item.geometry = this.wardrobe.get(`hair ${next} ${hue}`, () => parts.hair(next, hue, 'child')); lift = next === 3 ? 0.12 : -0.08 }
         else if (part === 'face') { item.geometry = this.wardrobe.get(`head child ${skin[next]}`, () => parts.head('child', skin[next])); size = 0.68 }
         else if (part === 'clothes') { item.geometry = this.wardrobe.get(`clothes ${next} 1`, () => parts.clothes(next, 1)); size = 0.66 }
-        else { const worn = parts.worn(next); item.geometry = this.wardrobe.get(`worn ${next}`, () => worn.shape); size = next === 0 ? 0.72 : 0.72; lift = next === 0 ? -0.05 : -(parts.BODY_AT + 0.62) * size + (next === 2 ? -0.1 : 0.06) }
+        else { item.geometry = this.wardrobe.get(`worn ${next}`, () => parts.worn(next)); size = 0.72; lift = next === 0 ? -0.05 : -(parts.BODY_AT + 0.62) * size + (next === 2 ? -0.1 : 0.06) }
         // Whatever it is, its lowest place stands on the tray.
         if (!item.geometry.boundingBox) item.geometry.computeBoundingBox()
-        lift = Math.max(lift, -0.4 - item.geometry.boundingBox!.min.y * size)
-        if (part === 'clothes') lift = -0.4 - item.geometry.boundingBox!.min.y * size
+        const floor = -0.4 - item.geometry.boundingBox!.min.y * size
+        lift = part === 'clothes' ? floor : Math.max(lift, floor)
         item.position.set(x, y + lift + jump * 0.35, z)
         item.scale.setScalar(size * (1 - jump * 0.6))
         // What is worn behind is shown from behind.
@@ -471,7 +481,7 @@ export class Stage {
     const { judge, face } = this
     let lean = 0, hop = 0, yaw = 0, tilt = ring, brow = 0, droop = 0, curl = 0, open = 0.35
     if (look) {
-      const s = look.who === 'me' ? -1 : 1
+      const s = signOf(look.who)
       yaw = s * 0.42; lean = 0.13
       if (look.mark < 0) { lean -= seen * 0.34; brow = seen * 0.16; open = 0.35 + seen * 0.9; droop = look.spot === 'clothes' || look.spot === 'hair' ? seen : 0; curl = look.spot === 'front' || look.spot === 'face' ? seen * 1.3 : 0; tilt += seen * Math.sin(t * 40) * 0.03 }
       else if (look.mark > 0) { hop = seen * 0.3; brow = seen * 0.22; curl = seen; open = 0.35 + seen * 0.6; if (look.spot === 'clothes') lean += seen * 0.3 }
@@ -481,25 +491,23 @@ export class Stage {
     if (splashed > 0) { const away = Math.sin(clamp((t - WREATH - 0.9) / 1.4, 0, 1) * Math.PI); lean -= away * 0.22; droop = Math.max(droop, 0.55); open = Math.max(open, away * 1.4) }
     judge.rotation.set(lean, yaw, tilt)
     judge.position.y = hop + 0.02 * Math.sin(now * 1.7)
-    const gaze = look ? (look.who === 'me' ? -1 : 1) * 0.05 : Math.sin(now * 0.6) * 0.04, blink = (now * 0.23) % 1 > 0.97 ? 0.1 : 1, z = 1.02
+    const gaze = look ? signOf(look.who) * 0.05 : Math.sin(now * 0.6) * 0.04, blink = (now * 0.23) % 1 > 0.97 ? 0.1 : 1, z = 1.02
     face.eyes.position.set(0, things.JUDGE.eyes, z); face.eyes.scale.y = blink * (1 + (look?.mark ? seen * 0.3 : 0))
     face.pupils.position.set(gaze, things.JUDGE.eyes - (look ? 0.05 : 0), z + 0.06); face.pupils.scale.y = blink
     for (const [one, s] of [[face.browL, -1], [face.browR, 1]] as const) { one.position.set(s * 0.32, things.JUDGE.eyes + 0.36 + brow, z - 0.03); one.rotation.z = -s * (look && look.mark < 0 ? -0.45 : 0.1) * (look ? seen : 0.4) }
     for (const [one, s] of [[face.lipL, -1], [face.lipR, 1]] as const) { one.position.set(s * 0.02, things.JUDGE.lip, 1.24); one.rotation.z = s * (curl * 0.6 - droop * 0.75 + 0.04 * Math.sin(now * 2)) }
     face.mouth.position.set(0, things.JUDGE.lip - 0.26, 1.2); face.mouth.scale.y = open
-    SPLATS.forEach(([x, y, r], i) => {
+    this.splats.visible = splashed > 0
+    if (splashed > 0) SPLATS.forEach(([x, y, r], i) => {
       const k = ease(splashed * 2.2 - i * 0.12)
       this.splats.setMatrixAt(i, this.m.compose(this.v.set(x, y, Math.sqrt(Math.max(0.1, 1.24 - x * x)) + 0.07), this.q.setFromEuler(this.e.set(Math.PI / 2, 0, 0)), this.s.setScalar(Math.max(0.001, r * k))))
-      this.splats.setColorAt(i, this.c.set(i % 3 === 2 ? '#e2321f' : i % 2 ? '#5a3318' : '#7a4a24'))
+      this.splats.instanceMatrix.needsUpdate = true
     })
-    this.splats.instanceMatrix.needsUpdate = true
-    this.splats.instanceColor!.needsUpdate = true
-    this.splats.visible = splashed > 0
 
     // The glass goes to what he looks at, held out in front of the runner; at rest he has it by his side.
     const rest = [2.05, 1.7, -3.5] as const, to: [number, number, number] = [...rest]
     if (look) {
-      const s = look.who === 'me' ? -1 : 1, high = { hair: 2.5, face: 2.02, clothes: 0.95, front: 1.35 }[look.spot]
+      const s = signOf(look.who), high = { hair: 2.5, face: 2.02, clothes: 0.95, front: 1.35 }[look.spot]
       to[0] = s * STAND_X; to[1] = high; to[2] = -0.55
     }
     const k = look ? ease(look.k / 0.3) : 1
@@ -510,7 +518,7 @@ export class Stage {
     this.glass.position.set(...to)
     this.glass.rotation.set(0, 0, look ? 0.5 * Math.sign(to[0]) : 0.12)
     this.pane.visible = look !== null
-    // His arm reaches from his side to the handle, round the outside of the stands.
+    // At rest his arm reaches from his side to the handle; while he looks, the glass is shown without it.
     const hand = this.v.set(0, -1.02, 0).applyEuler(this.glass.rotation).add(this.glass.position), side = Math.sign(hand.x) || 1
     this.arm.position.set(side * 1.15, 1.55, -4.2)
     const d = this.s.copy(hand).sub(this.arm.position), long = d.length()
@@ -552,7 +560,7 @@ export class Stage {
       if (shaded < 7) this.put(this.shadows, 5 + shaded++, one.x, -0.59, one.z, 0, 2.2, 1, 2.2)
     })
     this.drums.forEach((mesh, i) => { mesh.count = count[i]; mesh.visible = count[i] > 0 })
-    for (; shaded < 7; shaded++) this.put(this.shadows, 5 + shaded, 0, -9, 0, 0, 0.001)
+    for (; shaded < 7; shaded++) this.hide(this.shadows, 5 + shaded)
   }
 
   private showGuide(race: Race, guide: Guide | null): void {
@@ -582,7 +590,7 @@ export class Stage {
     const at = this.spot, near = race.phase === 'dress'
     if ('of' in target) {
       const { of, what } = target, x = runnerX(race, of), y = race.height(of), z = -race.depth()
-      if (near && what !== 'runner' && race.who(of) === 'child') { const [tx, ty, tz] = things.TRAYS[what]; return { at: at.set((of === 'me' ? -1 : 1) * RACK_X + tx, ty, 0.35 + tz), r: 0.5 } }
+      if (near && what !== 'runner' && race.who(of) === 'child') { const [tx, ty, tz] = things.TRAYS[what]; return { at: at.set(signOf(of) * RACK_X + tx, ty, 0.35 + tz), r: 0.5 } }
       return { at: at.set(x, y + 1.3, z), r: 0.75 }
     }
     switch (target.what) {
@@ -610,7 +618,7 @@ export class Stage {
     for (const [of] of SIDES) {
       const x = runnerX(race, of), y = race.height(of), z = -race.depth()
       for (const [what, h, r] of [['hair', 2.12, 0.42], ['face', 1.64, 0.42], ['clothes', 0.85, 0.62], ['worn', 1.18, 0.2]] as const) offer({ what, of }, x, y + h, z, r)
-      if (race.phase === 'dress' && race.who(of) === 'child') for (const part of PARTS) { const [tx, ty, tz] = things.TRAYS[part]; offer({ what: part, of }, (of === 'me' ? -1 : 1) * RACK_X + tx, ty - 0.05, 0.35 + tz, 0.56) }
+      if (race.phase === 'dress' && race.who(of) === 'child') for (const part of PARTS) { const [tx, ty, tz] = things.TRAYS[part]; offer({ what: part, of }, signOf(of) * RACK_X + tx, ty - 0.05, 0.35 + tz, 0.56) }
     }
     for (const what of ['bell', 'solo', 'duel', 'judge'] as const) { const one = this.where(race, { what }); if (one) offer({ what }, one.at.x, one.at.y, one.at.z, one.r, what === 'bell' ? 44 : 30) }
     return best

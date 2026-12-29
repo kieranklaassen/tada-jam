@@ -1,4 +1,5 @@
-import { LANE } from './course'
+import { LANE, REACH } from './course'
+import { REACHES } from './hands'
 import type { Race, Target } from './race'
 import type { Beat, Spot } from './round'
 import { OVER } from './judging'
@@ -18,8 +19,10 @@ export function hint(race: Race, nth: number): Hint | null {
   return race.over ? { target: { what: 'track' }, slide: false } : null
 }
 
-/** The finger's way in a run: from one side of the glass to the other. */
-export const slideOf = (width: number, height: number, k: number): Spot => ({ x: width * (0.5 + 0.2 * Math.sin(k * Math.PI * 2)), y: height * 0.8 })
+/** Where on the glass the hand goes for a place across the child's run: over the run itself, on the left. */
+export const laneSpot = (width: number, height: number, x: number): Spot => ({ x: (width / 4) * (1 + x / (REACHES * REACH)), y: height * 0.8 })
+/** The finger's way in a run: from one side of it to the other. */
+export const slideOf = (width: number, height: number, k: number): Spot => laneSpot(width, height, LANE * Math.sin(k * Math.PI * 2))
 
 /** `on` is where a thing is on the glass, `lane` where a finger goes for a side of the run. */
 export function openingBeats(race: Race, on: (target: Target) => Spot, lane: (x: number) => Spot): Beat[] {

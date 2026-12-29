@@ -37,15 +37,16 @@ export function keepOff(gap: number): number {
 /**
  * Turning gates hang on one axle and swap places again and again as the runners come: so many units before the
  * row for the last swap, and so far apart. The last one leaves half a second, which is enough for whoever saw it
- * coming and too little for whoever did not.
+ * coming and too little for whoever did not. How many swaps there are is dealt, three or four, so where the gates
+ * hung when they came in sight does not say where they will be.
  */
 export const LAST_TURN = 3.9, TURN_EVERY = 3 * BAR, TURNS = 4, TURN_LONG = 1
 /** How many swaps are still to come, `gap` before the row. */
-export const turnsLeft = (gap: number): number => Math.min(TURNS, Math.max(0, Math.floor((gap - LAST_TURN) / TURN_EVERY) + 1))
+export const turnsLeft = (gap: number, turns = TURNS): number => Math.min(turns, Math.max(0, Math.floor((gap - LAST_TURN) / TURN_EVERY) + 1))
 /** How far round the pair is, in half turns: a whole number except while it swaps. At 0 it stands as it will be run through. */
-export function turnAt(gap: number): number {
-  const left = turnsLeft(gap)
-  if (left === TURNS) return left
+export function turnAt(gap: number, turns = TURNS): number {
+  const left = turnsLeft(gap, turns)
+  if (left === turns) return left
   // The swap that has just begun runs out over the next units.
   const since = LAST_TURN + left * TURN_EVERY - gap, k = Math.min(1, Math.max(0, since / TURN_LONG))
   return left + 1 - k * k * (3 - 2 * k)

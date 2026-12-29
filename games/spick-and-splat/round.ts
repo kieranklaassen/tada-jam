@@ -1,8 +1,8 @@
 // The opening round. On a first visit, before the child has touched anything,
-// the ghost hand plays one whole round of the game for real: the same fingers,
+// the ghost hand plays a short round of the game for real: the same fingers,
 // the same rules, the same answer. A child who cannot be told what the game is
 // sees what is done and what comes of it. Any touch ends it at once, it plays
-// once, and nothing it did is saved until the child has touched something.
+// once, and nothing it does is saved.
 
 export type Spot = { x: number; y: number }
 export type Beat = {

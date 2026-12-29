@@ -4,7 +4,7 @@ import type { Cartridge, CartridgeContext } from '../types'
 import { AttendedClock, Attention } from './attention'
 import { GameAudio, voiceOf } from './audio'
 import { BACKDROP } from './config'
-import { hint, openingBeats, slideOf } from './guide'
+import { hint, laneSpot, openingBeats, slideOf } from './guide'
 import { IdleLadder, handPose, type Guidance, type HandPose } from './guidance'
 import { Hands } from './hands'
 import type { Point } from './input'
@@ -217,7 +217,7 @@ function Mount({ ctx }: { ctx: CartridgeContext }) {
         race.dirty = 'now'
         settle()
         const demo = (shown = new Race(freshSave(seed), true)), pick = (p: Point): Target => stage.pick(demo, p)
-        round = new OpeningRound(openingBeats(demo, spot, (x) => ({ x: width * (0.5 + x * 0.2), y: height * 0.8 })), {
+        round = new OpeningRound(openingBeats(demo, spot, (x) => laneSpot(width, height, x)), {
           down: (id, p) => hands.down(demo, id, p, pick), move: (id, p) => hands.move(demo, id, p), up: (id) => hands.up(demo, id), cancel: (id) => hands.up(demo, id),
         })
       }

@@ -29,7 +29,7 @@ export type Acting = {
   turn: number
   /** Place on the track for its feet, how fast it goes (0..1), and the seconds its jogging runs on. */
   d: number; speed: number; time: number
-  /** How far off the middle of its lane it is being thrown, for the lean. */
+  /** How fast it is moving across its run, for the lean. */
   sway: number
   /** What it ran through last, how long ago, and how long ago it was touched. */
   gate: GateKind | null; since: number; poked: number
@@ -78,7 +78,12 @@ export class Runner3D {
     if (key !== null) mesh.geometry = this.wardrobe.get(key, make)
   }
 
+  private worn = ''
   private dress({ who, look, marks }: Acting): void {
+    // Most frames nobody changes anything.
+    const all = `${who} ${look.face} ${look.hair} ${look.clothes} ${look.worn} ${marks.face} ${marks.hair} ${marks.clothes} ${marks.front}`
+    if (all === this.worn) return
+    this.worn = all
     const tint = parts.skin(who, look), hue = parts.hairColour(who, look), wide = parts.wideOf(who)
     this.wear('headBall', `head ${who} ${tint}`, () => parts.head(who, tint))
     this.wear('eyes', `eyes ${who}`, () => parts.eyes(who))
@@ -86,8 +91,8 @@ export class Runner3D {
     this.wear('hair', marks.hair > 0 ? `coil ${hue}` : marks.hair < 0 ? `nest ${hue}` : `hair ${look.hair} ${hue}`, () => (marks.hair > 0 ? parts.coil(hue) : marks.hair < 0 ? parts.nest(hue) : parts.hair(look.hair, hue, who)))
     this.wear('body', marks.clothes > 0 ? 'gown' : marks.clothes < 0 ? 'sack' : `clothes ${look.clothes} ${wide}`, () => (marks.clothes > 0 ? parts.gown() : marks.clothes < 0 ? parts.sack() : parts.clothes(look.clothes, wide)))
     const onHead = look.worn === 0
-    this.wear('wornHead', onHead ? 'worn 0' : null, () => parts.worn(0).shape)
-    this.wear('wornBody', onHead ? null : `worn ${look.worn}`, () => parts.worn(look.worn).shape)
+    this.wear('wornHead', onHead ? 'worn 0' : null, () => parts.worn(0))
+    this.wear('wornBody', onHead ? null : `worn ${look.worn}`, () => parts.worn(look.worn))
     this.wear('armL', `arm ${who} ${tint} left`, () => parts.arm(who, -1, tint))
     this.wear('armR', `arm ${who} ${tint} right`, () => parts.arm(who, 1, tint))
     this.wear('footL', `foot ${who}`, () => parts.foot(who))

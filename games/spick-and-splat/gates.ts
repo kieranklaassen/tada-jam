@@ -1,4 +1,5 @@
-import { makeRng, type Rng } from './rng'
+import { TURNS } from './course'
+import { makeRng, pick } from './rng'
 
 // The gates, what each does to whoever runs through it, and which gates make a
 // round. A round is written down by the kind of question each row asks; the
@@ -43,19 +44,18 @@ export const groomed = (marks: Marks): number => SPOTS.reduce((sum, spot) => sum
 export const messes = (marks: Marks): number => SPOTS.filter((spot) => marks[spot] < 0).length
 
 /** Two gates side by side. When they turn, `left` and `right` are where they stand as they are run through. */
-export type Row = { left: GateKind; right: GateKind; turning: boolean }
+export type Row = { left: GateKind; right: GateKind; turning: boolean; /** How often they swap on the way, when they turn. */ turns?: number }
 
 /**
  * What each row of a round asks. `plain`: fine or foul. `two`: two fine things, which one? `sling`: something fine
- * for me, or mud for you? `turning`: fine or foul, but which will it be when I am there? `both`: a fine thing and
- * the foul thing that would spoil another. The last rows can still turn a round over.
+ * for me, or mud for you? `turning`: fine or foul, but which will it be when I am there? The foul
+ * thing of a `plain` or `turning` row may be for any place. The last rows can still turn a round over.
  */
 type Ask = 'plain' | 'two' | 'sling' | 'turning'
 export const ROUND: readonly Ask[] = ['plain', 'plain', 'sling', 'turning', 'two', 'turning', 'sling', 'plain', 'turning']
 /** The round the game plays by itself: a gown while the pig goes for the mud, and then a sling at the pig, who has just washed. */
 export const SHOWN: readonly Row[] = [{ left: 'gown', right: 'mud', turning: false }, { left: 'shower', right: 'sling', turning: false }]
 
-const pick = <T>(rng: Rng, from: readonly T[]): T => from[Math.min(from.length - 1, Math.floor(rng.next() * from.length))]
 export function rowsOf(seed: number): readonly Row[] {
   const rng = makeRng(seed ^ 0x5eed)
   // Every spot comes round once before any comes again.
@@ -67,10 +67,11 @@ export function rowsOf(seed: number): readonly Row[] {
     bag = bag.filter((one) => one !== spot)
     return spot
   }
-  return ROUND.map((ask) => {
+  return ROUND.map((ask, i) => {
     const spot = next(), fine = FINE[spot]
     const other: GateKind = ask === 'sling' ? 'sling' : ask === 'two' ? FINE[next(spot)] : FOUL[pick(rng, SPOTS)]
-    return rng.next() < 0.5 ? { left: fine, right: other, turning: ask === 'turning' } : { left: other, right: fine, turning: ask === 'turning' }
+    const turns = ask === 'turning' ? { turning: true, turns: TURNS - (makeRng(seed + i).next() < 0.5 ? 1 : 0) } : { turning: false }
+    return rng.next() < 0.5 ? { left: fine, right: other, ...turns } : { left: other, right: fine, ...turns }
   })
 }
 export const gateOn = (row: Row, x: number): GateKind => (x < 0 ? row.left : row.right)

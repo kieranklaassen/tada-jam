@@ -5,7 +5,7 @@
 
 - Stage: gates.
 - Look in use: Glockenspiel bars, built in 3D. The first look tried; no second was needed.
-- Sheet: round 1, one fresh checker, not passed, 12 findings, all but two applied (the build order below, and the look row, which only the lead can reserve). Then the owner's word changed the game (ages 8 and up, two ways to play, you can lose) and the sheet was rewritten for it. **The rewritten sheet has not been checked by anybody else.**
+- Sheet: round 1, one fresh checker, not passed, 12 findings, all but two applied (the build order below, and the look row, which only the lead can reserve). Then the owner's word changed the game (ages 8 and up, two ways to play, you can lose) and the sheet was rewritten for it. Round 2, a second fresh checker on the rewritten sheet: not passed, 10 findings, eight applied (one of them a fault in the rules: turning gates always ended where they were first seen). Two are left as they are, with the reason in the sheet: the pace that rises within a round, and the two seconds after the wreath that a touch does not skip. **No checker has read the sheet since.**
 - Open: the look's row in the menu is left as it is for the lead. No iPad, no WebKit, nobody has listened to it, and no child has played it.
 
 The rules were written before the look was spiked, which is the wrong way round. The look was then tried before any gate or judge was drawn.
@@ -20,6 +20,7 @@ The rules were written before the look was spiked, which is the wrong way round.
 ### For the owner to decide
 
 - The look and the toy, seen for the first time with the whole game.
+- Whether the pace may rise within a round. The packs say difficulty never comes from speed; `FAST` in `course.ts` is the one number.
 - Whether it is hard enough. The numbers are in `rival.ts` and `course.ts`.
 
 ## Pass log
@@ -35,6 +36,8 @@ Frame rates: none. The builder's machine draws in software (SwiftShader), which 
 | 5 | What a frame submits | 434,000 triangles and 84 draws | Rows, drums and the far end are drawn only within the haze; rounder things than anybody sees made plainer: 270,000 and 71 | Heavy for an old iPad; it is not measured there |
 | 6 | The intersection audit | Trees through drums, the judge standing in the bars, the start post in the track, trays through their pole, a shower through a cog, screws and felt in one plane | Each moved or resized; the bars leave off where a wooden deck begins | |
 | 7 | Losing, on the finished build | The stands stuck out of the front of the deck | A deeper deck | |
+| 8 | A cold look at stills only, by a reader told nothing | Start, good and bad gates and who won are read. The hand that shows the steering pointed at the pig. Not read from stills: what the sling does, that two can play beyond the two-faces knob, why the winner won in detail | Either half of the glass now steers, as with two children, and the hand moves over the child's own run | The sling is learnt only by seeing the mud fly; nobody has watched a child meet it |
+| 9 | Code review by five fresh readers | A finger still down after a newer one lifted was dead; so was one held into the next round; a run put away coasted on when it woke, and lost the mud in the air; a new geometry every frame at the start | All fixed, the first four each with a test | |
 
 ## For the pull request
 

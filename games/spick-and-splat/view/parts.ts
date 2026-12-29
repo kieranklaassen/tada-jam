@@ -27,7 +27,7 @@ export function clothes(which: number, wide: number): Shape {
   const [main, other] = CLOTHES[which], parts: Shape[] = []
   if (which === 0) {
     parts.push(...bell(main, wide))
-    for (let row = 0; row < 4; row++) for (let i = 0; i < 7; i++) parts.push(onBell(button(0.075 - row * 0.008, other), ((i + (row % 2) / 2) / 7) * Math.PI * 2, 0.16 + row * 0.2, (wide - 1) * 0.4).scale(1, 1, 1))
+    for (let row = 0; row < 4; row++) for (let i = 0; i < 7; i++) parts.push(onBell(button(0.075 - row * 0.008, other), ((i + (row % 2) / 2) / 7) * Math.PI * 2, 0.16 + row * 0.2, (wide - 1) * 0.4))
   } else if (which === 1) parts.push(...bell((_, y) => (Math.floor((y - BODY_AT) / 0.125) % 2 ? main : other), wide))
   else if (which === 2) {
     parts.push(...bell(main, wide))
@@ -186,28 +186,27 @@ export function nest(colour: string): Shape {
   return join(parts)
 }
 
-export type Worn = { on: 'head' | 'body'; shape: Shape }
-export function worn(which: number): Worn {
+export function worn(which: number): Shape {
   if (which === 0) {
     const parts: Shape[] = [paint(rod([-0.05, 0.14, HEAD_R + 0.08], [0.05, 0.14, HEAD_R + 0.08], 0.022, 0.022, 6), '#e63a34')]
     for (const s of [-1, 1]) parts.push(paint(ring(0.165, 0.035, 22, 7).rotateY(s * 0.3).translate(s * 0.2, 0.14, HEAD_R + 0.03), '#e63a34'), paint(rod([s * 0.36, 0.15, HEAD_R - 0.03], [s * (HEAD_R + 0.04), 0.12, 0], 0.02, 0.02, 6), '#e63a34'))
-    return { on: 'head', shape: join(parts) }
+    return join(parts)
   }
   if (which === 1) {
     // A bow as wide as its owner, tied behind.
     const parts: Shape[] = [paint(ring(0.41, 0.06, 24, 7).rotateX(Math.PI / 2).translate(0, BODY_AT + 0.48, 0), '#17b0a0', SATIN), paint(ball(0.12, [0, BODY_AT + 0.5, -0.52], [1, 1, 0.8], 12), '#ffd23f')]
     for (const s of [-1, 1]) parts.push(paint(ball(0.29, [s * 0.34, BODY_AT + 0.58, -0.54], [1.15, 0.8, 0.38], 14), '#17b0a0', SATIN), paint(rod([s * 0.06, BODY_AT + 0.45, -0.55], [s * 0.26, BODY_AT + 0.08, -0.72], 0.07, 0.1), '#17b0a0', SATIN))
-    return { on: 'body', shape: join(parts) }
+    return join(parts)
   }
   if (which === 2) {
     const stripe = (_: number, y: number): string => (Math.floor(y * 9) % 2 ? '#fff6e2' : '#f58220')
     const parts: Shape[] = [paint(ring(0.3, 0.12, 24, 9).rotateX(Math.PI / 2).scale(1, 0.95, 1).translate(0, BODY_AT + 0.93, 0), (x, _, z) => (Math.floor((Math.atan2(z, x) + 4) * 3) % 2 ? '#fff6e2' : '#f58220'), FELT)]
     parts.push(paint(pipe([[0.16, BODY_AT + 0.92, -0.34], [0.24, BODY_AT + 0.82, -0.56], [0.27, BODY_AT + 0.5, -0.72], [0.3, BODY_AT + 0.2, -0.86]], 0.1, 14, 8), stripe, FELT))
-    return { on: 'body', shape: join(parts) }
+    return join(parts)
   }
   const parts: Shape[] = []
   for (const s of [-1, 1]) for (const [r, x, y, colour] of [[0.31, 0.44, 0.86, '#fffaf0'], [0.23, 0.38, 0.46, '#ffd6ea'], [0.14, 0.5, 0.92, '#8fdcf5']] as const) parts.push(paint(ball(r, [0, 0, 0], [1, 1.15, 0.2], 14).rotateY(s * 0.42).translate(s * x, BODY_AT + y, -0.46 - x * 0.18 - (r < 0.2 ? 0.05 : 0)), colour))
-  return { on: 'body', shape: join(parts) }
+  return join(parts)
 }
 
 // --- what the gates leave ------------------------------------------------------

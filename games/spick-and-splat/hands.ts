@@ -6,13 +6,14 @@ import type { Race, Target } from './race'
 // Fingers, as many as there are. At the start and at the end each one answers
 // for itself. In a run a finger steers whoever's half of the glass it is on:
 // with two children the left half is the left runner's and the right half the
-// right one's, and against the iPad the whole glass is the child's. The left
-// edge of a half is the left edge of the run, so nobody has to reach.
+// right one's, and against the iPad both halves are the child's. The middle of
+// a half covers the whole run, so nobody has to reach.
 
 /** How much of a half a finger crosses to take a runner from edge to edge: the middle two thirds. */
-const REACHES = 1.5
+export const REACHES = 1.5
 
-type Finger = { side: Side; at: Point; from: Point; /** It has something to do with the running. */ steers: boolean }
+/** `half` is the half it landed on in a run; the finger that rang the bell, in the middle, has the whole glass. */
+type Finger = { side: Side; half: Side | null; at: Point; from: Point; /** It has something to do with the running. */ steers: boolean }
 
 export class Hands {
   private readonly fingers = new Map<number, Finger>()
@@ -23,17 +24,17 @@ export class Hands {
   get busy(): boolean { return this.fingers.size > 0 }
 
   sideOf(x: number): Side { return x < this.width / 2 ? 'me' : 'rival' }
-  /** Where in the run a finger is, for whoever it steers. */
-  place(race: Race, side: Side, x: number): number {
-    const u = race.saved.two ? (side === 'me' ? x / (this.width / 2) : x / (this.width / 2) - 1) : x / this.width
+  /** Where in the run a finger is, by the half it landed on. */
+  place(half: Side | null, x: number): number {
+    const u = half === null ? x / this.width : x / (this.width / 2) - (half === 'me' ? 0 : 1)
     return Math.max(-REACH, Math.min(REACH, (u * 2 - 1) * REACHES * REACH))
   }
 
   down(race: Race, id: number, at: Point, pick: (at: Point) => Target): void {
     const half = this.sideOf(at.x), side: Side = race.saved.two ? half : 'me', running = race.phase === 'run'
-    this.fingers.set(id, { side, at, from: at, steers: running })
+    this.fingers.set(id, { side, half: running || race.saved.two ? half : null, at, from: at, steers: running })
     if (running) this.on[side] = id
-    race.press(running ? { what: 'track' } : pick(at), side, this.place(race, side, at.x))
+    race.press(running ? { what: 'track' } : pick(at), side, this.place(half, at.x))
   }
 
   move(race: Race, id: number, at: Point): void {
@@ -44,10 +45,14 @@ export class Hands {
     if (!finger.steers && race.phase === 'run' && Math.hypot(at.x - finger.from.x, at.y - finger.from.y) > TAP_SLOP) {
       finger.steers = true
       this.on[finger.side] = id
-      race.press({ what: 'track' }, finger.side, this.place(race, finger.side, at.x))
+      race.press({ what: 'track' }, finger.side, this.place(finger.half, at.x))
       return
     }
-    if (finger.steers && this.on[finger.side] === id) race.steer(finger.side, this.place(race, finger.side, at.x))
+    if (!finger.steers || this.on[finger.side] !== id) return
+    const x = this.place(finger.half, at.x)
+    // A finger that stayed on the glass from the last round takes hold again.
+    if (race.phase === 'run' && !race.runner(finger.side).finger) race.press({ what: 'track' }, finger.side, x)
+    else race.steer(finger.side, x)
   }
 
   /** A lift, and a finger the browser took away: the runner goes on where it was heading. */
@@ -55,8 +60,11 @@ export class Hands {
     const finger = this.fingers.get(id)
     this.fingers.delete(id)
     if (!finger || this.on[finger.side] !== id) return
-    this.on[finger.side] = null
-    race?.letGo(finger.side)
+    // Another finger that was steering and is still down has the runner back.
+    const still = [...this.fingers].reverse().find(([, other]) => other.steers && other.side === finger.side)
+    this.on[finger.side] = still ? still[0] : null
+    if (still) race?.steer(finger.side, this.place(still[1].half, still[1].at.x))
+    else race?.letGo(finger.side)
   }
 
   clear(): void { this.fingers.clear(); this.on.me = this.on.rival = null }

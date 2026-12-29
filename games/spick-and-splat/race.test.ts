@@ -5,7 +5,7 @@ import { WREATH, glance, verdict, wreathAt } from './judging'
 import { RIVALS } from './looks'
 import { Race } from './race'
 import { makeRng } from './rng'
-import { deserialize, freshSave, serialize, type Save } from './save'
+import { deserialize, freshSave, serialize } from './save'
 
 const SEEDS = Array.from({ length: 60 }, (_, i) => (i * 7919 + 3) >>> 0)
 const BELL = { what: 'bell' } as const, TRACK = { what: 'track' } as const
@@ -35,11 +35,8 @@ const share = (rival: number, choose: Choice, dodge: boolean, won: 'me' | 'rival
 
 describe('the gates', () => {
   it('each leaves its own mark, and only there', () => {
-    for (const kind of GATE_KINDS) {
-      if (kind === 'sling') { expect(through(plain(), kind)).toEqual(plain()); continue }
-      const { spot, mark } = GATES[kind]
-      expect(through(plain(), kind)).toEqual({ ...plain(), [spot]: mark })
-    }
+    const leaves = { shower: { face: 1 }, mud: { face: -1 }, gown: { clothes: 1 }, sack: { clothes: -1 }, coil: { hair: 1 }, nest: { hair: -1 }, jewels: { front: 1 }, sauce: { front: -1 }, sling: {} } as const
+    for (const kind of GATE_KINDS) expect(through(plain(), kind), kind).toEqual({ ...plain(), ...leaves[kind] })
   })
   it('a shower takes the sauce off and leaves jewels on', () => {
     expect(through(through(plain(), 'sauce'), 'shower')).toEqual({ ...plain(), face: 1 })
@@ -62,7 +59,12 @@ describe('the gates', () => {
     expect(turnAt(LAST_TURN - 1.01)).toBe(0)
     expect(turnsLeft(LAST_TURN + 0.01)).toBe(1)
     expect(turnsLeft(LAST_TURN + TURN_EVERY + 0.01)).toBe(2)
-    for (let gap = 30; gap > 0; gap -= 0.02) expect(Math.abs(turnAt(gap) - turnAt(gap - 0.02))).toBeLessThan(0.05)
+    for (const turns of [3, 4]) for (let gap = 30; gap > 0; gap -= 0.02) expect(Math.abs(turnAt(gap, turns) - turnAt(gap - 0.02, turns))).toBeLessThan(0.05)
+  })
+  it('where a turning pair hangs when it comes in sight does not give it away', () => {
+    const first = SEEDS.flatMap((seed) => rowsOf(seed).filter((row) => row.turning).map((row) => turnAt(40, row.turns) % 2))
+    const same = first.filter((half) => half === 0).length / first.length
+    expect(same).toBeGreaterThan(0.35); expect(same).toBeLessThan(0.65)
   })
 })
 
@@ -87,6 +89,21 @@ describe('against the iPad', () => {
     for (const race of [won, lost]) { race.advance(12); race.press(TRACK, 'me', 0); race.advance(5) }
     expect(won.rival).toBe('parrot')
     expect(lost.rival).toBe('pig')
+    // The last of the three stays, and two children send nobody on.
+    const again = (from: number, two: boolean): Race => { const race = SEEDS.map((seed) => play(start(from, seed, two), best, true, two ? worst : null)).find((one) => one.verdict!.wreath === 'me')!; race.advance(12); race.press(TRACK, 'me', 0); return race }
+    expect(again(2, false).rival).toBe('cat')
+    expect(again(0, true).saved.rival).toBe(0)
+  })
+  it('the parrot and the cat get out of the way of mud more often than the pig', () => {
+    const hit = (rival: number): number => SEEDS.filter((seed) => {
+      const race = start(rival, seed)
+      race.press(BELL, 'me', 0); race.press(TRACK, 'me', 0)
+      while (race.d < 1) race.advance(1 / 60)
+      race.shots.push({ to: 'rival', from: 0, x: race.other.to, t: 0, row: 0 })
+      race.advance(FLIGHT + 0.05)
+      return race.saved.other.face < 0
+    }).length
+    expect(hit(2)).toBeLessThan(hit(0))
   })
   it('its half of the glass steers the child too', () => {
     const race = start(0)
@@ -183,7 +200,14 @@ describe('the run', () => {
     expect(race.d).toBeGreaterThan(at + 2)
   })
   it('is the same on a fast machine and a slow one', () => {
-    const run = (fps: number): Save => { const race = start(1); race.press(BELL, 'me', 0); race.press(TRACK, 'me', 1.1); for (let i = 0; i < fps * 30; i++) race.advance(1 / fps); return serialize(race.saved) }
+    const run = (fps: number): unknown => {
+      const race = start(1)
+      race.press(BELL, 'me', 0)
+      for (let i = 0; i < fps * 8.5; i++) { if (i % (fps / 2) === 0) race.press(TRACK, 'me', i % fps ? 1.1 : -1.1); race.advance(1 / fps) }
+      race.rest()
+      expect(race.phase).toBe('run')
+      return [race.d.toFixed(6), race.me.x.toFixed(6), race.other.x.toFixed(6), race.saved.me, race.saved.other]
+    }
     expect(run(20)).toEqual(run(60))
   })
 })
@@ -271,6 +295,31 @@ describe('the start', () => {
 })
 
 describe('put away', () => {
+  it('in a run, everything waits exactly where it was, the mud in the air too', () => {
+    const race = start(0, 9, true)
+    race.press(BELL, 'me', 0)
+    for (let i = 0; i < 4000 && race.shots.length === 0; i++) {
+      const next = race.rows[race.rows.findIndex((_, n) => rowAt(n) > race.d)]
+      race.press(TRACK, 'me', next?.right === 'sling' ? LANE : -LANE)
+      race.advance(1 / 60)
+    }
+    race.advance(0.1)
+    const before = [race.d, race.shots[0].t, race.shots.length]
+    race.rest()
+    race.advance(5)
+    expect([race.d, race.shots[0].t, race.shots.length]).toEqual(before)
+  })
+  it('a breath before a row, the row is still to come', () => {
+    const race = start(0, 9)
+    race.press(BELL, 'me', 0); race.press(TRACK, 'me', LANE)
+    race.advance(0.5)
+    race.d = rowAt(1) - 0.002
+    race.rest()
+    const next = new Race(deserialize(JSON.parse(JSON.stringify(serialize(race.saved))), 1))
+    next.press(TRACK, 'me', LANE)
+    next.advance(1)
+    expect(next.me.gate).not.toBe(null)
+  })
   it('at any instant, and opened as it was left', () => {
     for (const two of [false, true]) {
       let last = start(2, 9, two)

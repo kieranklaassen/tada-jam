@@ -61,6 +61,7 @@ export function deserialize(raw: unknown, seed: number): Save {
 }
 
 export function serialize(save: Save): Save {
+  // The place on the track is cut off and never rounded up: a row not yet run through stays ahead.
   const round = (n: number): number => Math.round(n * 100) / 100
-  return { ...save, look: { ...save.look }, look2: { ...save.look2 }, me: { ...save.me }, other: { ...save.other }, d: round(save.d), x: round(save.x), rx: round(save.rx) }
+  return { ...save, look: { ...save.look }, look2: { ...save.look2 }, me: { ...save.me }, other: { ...save.other }, d: Math.floor(save.d * 100 + 1e-6) / 100, x: round(save.x), rx: round(save.rx) }
 }

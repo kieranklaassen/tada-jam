@@ -18,6 +18,8 @@ describe('the way each one runs', () => {
     for (const who of ALL) for (let bar = 0; bar < 6; bar++) {
       const pose = gait(who, stepAt(bar * BAR + 1e-6), 1, still())
       expect(Math.min(pose.left.y, pose.right.y)).toBeCloseTo(0, 3)
+      const between = gait(who, stepAt((bar + 0.5) * BAR), 1, still())
+      expect(Math.max(between.left.y, between.right.y), who).toBeGreaterThan(0.05)
     }
   })
   it('never jumps between one frame and the next', () => {

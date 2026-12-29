@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
-import { hint, openingBeats, slideOf } from './guide'
+import { hint, laneSpot, openingBeats, slideOf } from './guide'
 import { Hands } from './hands'
 import { OVER } from './judging'
 import { Race } from './race'
@@ -54,24 +54,26 @@ describe('the round the game plays by itself', () => {
     const stage = new Stage(), hands = new Hands(), race = new Race(freshSave(5), true)
     stage.resize(width, height)
     hands.width = width
-    const round = new OpeningRound(openingBeats(race, (target) => { const at = stage.where(race, target); return at ? stage.toPixels(at.at) : { x: width / 2, y: height * 0.8 } }, (x) => ({ x: width * (0.5 + x * 0.2), y: height * 0.8 })), {
+    const round = new OpeningRound(openingBeats(race, (target) => { const at = stage.where(race, target); return at ? stage.toPixels(at.at) : { x: width / 2, y: height * 0.8 } }, (x) => laneSpot(width, height, x)), {
       down: (id, p) => hands.down(race, id, p, (at) => stage.pick(race, at)), move: (id, p) => hands.move(race, id, p), up: (id) => hands.up(race, id), cancel: (id) => hands.up(race, id),
     })
     return { stage, hands, race, round }
   }
   it.each([[1180, 820], [820, 1180], [844, 390]])('dresses, rings, steers both ways, wins the wreath and comes home at %ix%i', (width, height) => {
     const { stage, race, round } = seen(width, height), before = JSON.stringify(race.saved.look), phases = new Set<string>()
-    let look = before, wreath: string | undefined, seconds = 0
+    let look = before, wreath: string | undefined, seconds = 0, left = 0, right = 0
     for (; seconds < 60 && !(!round.active && race.phase === 'dress'); seconds += 1 / 30) {
       round.advance(1 / 30, seconds * 1000)
       race.advance(1 / 30)
       stage.update(race, null, 1 / 30)
       phases.add(race.phase)
+      if (race.phase === 'run') { left = Math.min(left, race.me.x); right = Math.max(right, race.me.x) }
       look = JSON.stringify(race.saved.look)
       if (race.phase === 'judge' && race.t >= OVER) wreath = race.verdict!.wreath
     }
     expect(look).not.toBe(before)
     expect([...phases]).toEqual(['dress', 'run', 'judge', 'rewind'])
+    expect(left).toBeLessThan(-0.8); expect(right).toBeGreaterThan(0.8)
     expect(wreath).toBe('me')
     expect(seconds).toBeLessThan(30)
     stage.dispose()
@@ -93,8 +95,9 @@ describe('what an idle child is shown', () => {
       }
     }
   })
-  it('slides from side to side, inside the glass', () => {
+  it('slides from side to side over the child\'s own run', () => {
     const xs = Array.from({ length: 21 }, (_, i) => slideOf(W, H, i / 20).x)
-    expect(Math.min(...xs)).toBeGreaterThan(W * 0.2); expect(Math.max(...xs)).toBeLessThan(W * 0.8)
+    expect(Math.min(...xs)).toBeGreaterThan(W * 0.05); expect(Math.max(...xs)).toBeLessThan(W * 0.5)
+    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(W * 0.2)
   })
 })

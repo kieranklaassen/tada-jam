@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { BAR } from '../course'
 import type { GateKind } from '../gates'
-import { BELL, C, ENAMEL, FELT, METAL, RAINBOW, SATIN, ball, cone, join, paint, pipe, ring, rod, slab, turned, type Shape } from './look'
+import { BELL, C, ENAMEL, FELT, METAL, RAINBOW, SATIN, ball, bellAt, cone, join, paint, pipe, ring, rod, slab, turned, type Shape } from './look'
 import * as parts from './parts'
 
 // Everything that is not a runner: the bars, the gates and what hangs over
@@ -146,7 +146,7 @@ export function wreath(): Shape {
 /** The judge: a bell as tall as two of them, with opinions. His feet are at 0 and he faces +z. */
 export const JUDGE = { eyes: 2.35, lip: 1.78 }
 const JR = 2.75, JH = 3.3
-const judgeR = (y: number): number => { let r = 0; for (let i = 2; i < BELL.length; i++) if (y / JH <= BELL[i][1]) { const [r0, h0] = BELL[i - 1], [r1, h1] = BELL[i]; r = r0 + ((r1 - r0) * (y / JH - h0)) / (h1 - h0); break } return r * JR }
+const judgeR = (y: number): number => bellAt(y / JH) * JR
 export function judgeBody(): Shape {
   const bits: Shape[] = [paint(turned(new THREE.SplineCurve(BELL.map(([r, h]) => new THREE.Vector2(r * JR, h * JH))).getPoints(34).map((p) => [Math.max(0, p.x), p.y]), 44), '#dd9a26', METAL), paint(ring(judgeR(0.16), 0.07, 40, 7).rotateX(Math.PI / 2).translate(0, 0.16, 0), C.brassDark, METAL), paint(ring(judgeR(0.62) + 0.01, 0.05, 40, 7).rotateX(Math.PI / 2).translate(0, 0.62, 0), '#e63a34'), paint(ring(judgeR(0.78) + 0.01, 0.035, 40, 7).rotateX(Math.PI / 2).translate(0, 0.78, 0), C.cream)]
   // The handle, like a topknot, and a collar with a sash.
@@ -155,7 +155,7 @@ export function judgeBody(): Shape {
   for (const s of [-1, 1]) bits.push(paint(ball(0.15, [s * 0.52, JUDGE.lip + 0.12, judgeR(JUDGE.lip + 0.1) - 0.13], [1, 0.8, 0.5], 10), '#ff9d7a', SATIN))
   return join(bits)
 }
-export const judgeEyes = (): Shape => join([-1, 1].flatMap((s) => [paint(ball(0.23, [s * 0.29, 0, 0], [1, 1.1, 0.55], 16), C.white)]))
+export const judgeEyes = (): Shape => join([-1, 1].map((s) => paint(ball(0.23, [s * 0.29, 0, 0], [1, 1.1, 0.55], 16), C.white)))
 export const judgePupils = (): Shape => join([-1, 1].map((s) => paint(ball(0.095, [s * 0.29, 0, 0.1], [1, 1.1, 0.6], 10), C.black)))
 export const judgeBrow = (s: number): Shape => paint(ball(0.13, [0, 0, 0], [2.2, 0.8, 0.9], 12).rotateZ(-s * 0.12), '#6b3c22', FELT)
 /** Half a moustache, hung at its middle. */
