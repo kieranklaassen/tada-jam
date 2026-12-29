@@ -148,7 +148,7 @@ export function bag(): Shape {
   // A brown old banana is stuck to the back, and one more in front.
   for (const [x, y, z, tip] of [[-0.1, 0.4, -0.25, -0.5], [0.12, 0.16, 0.265, 0.5]] as const)
     parts.push(join([paint(pipe([[-0.15, 0.07, 0], [-0.09, -0.02, 0], [0, -0.055, 0], [0.09, -0.02, 0], [0.15, 0.07, 0]], 0.042, 12, 7), '#f2c62e', SATIN), ...[-0.155, 0.155].map((e) => paint(ball(0.024, [e, 0.085, 0], [1, 1.3, 1], 6), '#6b4a1c', SATIN))]).rotateZ(tip).translate(x, BODY_AT + y, z))
-  parts.push(join([paint(new THREE.CylinderGeometry(0.06, 0.06, 0.14, 14), C.steel, METAL), paint(new THREE.CylinderGeometry(0.063, 0.063, 0.08, 14), '#e63a34')]).rotateZ(0.5).translate(0.14, BODY_AT + 0.28, -0.26), paint(ball(0.07, [-0.15, BODY_AT + 0.42, 0.225], [1, 1.1, 0.5], 10), '#d9402f', SATIN), paint(ball(0.045, [-0.15, BODY_AT + 0.43, 0.255], [1, 1.1, 0.4], 8), '#fff1c9', SATIN))
+  parts.push(join([paint(new THREE.CylinderGeometry(0.06, 0.06, 0.14, 14), C.steel, METAL), paint(new THREE.CylinderGeometry(0.07, 0.07, 0.08, 14), '#e63a34')]).rotateZ(0.5).translate(0.14, BODY_AT + 0.28, -0.26), paint(ball(0.07, [-0.15, BODY_AT + 0.42, 0.225], [1, 1.1, 0.5], 10), '#d9402f', SATIN), paint(ball(0.045, [-0.15, BODY_AT + 0.43, 0.255], [1, 1.1, 0.4], 8), '#fff1c9', SATIN))
   return join(parts)
 }
 

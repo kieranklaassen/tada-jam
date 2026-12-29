@@ -67,6 +67,8 @@ const audit: GameAudit = {
     { a: '^me>', b: '^me>', kind: 'pose', upTo: 1.45, reason: 'a runner is one soft puppet: what it wears is set into its own head and body and moves with them' },
     { a: '^rival>', b: '^rival>', kind: 'pose', upTo: 1.45, reason: 'a runner is one soft puppet: what it wears is set into its own head and body and moves with them' },
     { a: '^judge|^moustache', b: '^judge|^moustache', upTo: 0.6, reason: 'the face of the judge is set into his bell, and what is shaken over him sticks to it' },
+    { a: '^(me|rival)>.*-eyes', b: '^(me|rival)>.*-front-head', kind: 'pose', upTo: 1.8, reason: 'sauce hangs over an eye that looks about and blinks under it' },
+    { a: '^(me|rival)>.*-worn', b: '^(me|rival)>.*-tail', kind: 'pose', upTo: 1.65, reason: 'a tail swings under the cape that hangs over it' },
     // The gates.
     { a: '^gates-', b: '^bars-', upTo: 0.2, reason: 'the posts of a gate are let into the bar they stand on' },
     { a: '^axles', b: '^bars-', upTo: 0.2, reason: 'the axle of a turning pair is let into the bar it stands on' },

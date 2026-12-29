@@ -363,11 +363,13 @@ export class Stage {
       const z = -rowAt(n), gap = rowAt(n) - race.d
       // Behind the child, or lost in the haze.
       if (gap < -10 || gap > FAR) return
+      // Two gates with the same crooked posts stand one a little behind the other, so that their thorns pass.
+      const apart = !row.turning && row.left !== 'sling' && row.right !== 'sling' && GATES[row.left].mark === GATES[row.right].mark ? 0.14 : 0
       const turn = row.turning ? turnAt(gap, row.turns) * Math.PI : 0, turning = turn % Math.PI !== 0
       for (const [, s] of SIDES) {
         if (row.turning) this.put(this.frames.cog, count.cog++, s * RUN_X, 0, z, turn * 2)
         for (const [kind, lane] of [[row.left, -1], [row.right, 1]] as const) {
-          const x = s * RUN_X + Math.cos(turn) * lane * LANE, zz = z - Math.sin(turn) * lane * LANE
+          const x = s * RUN_X + Math.cos(turn) * lane * LANE, zz = z - Math.sin(turn) * lane * LANE - lane * apart
           const frame = kind === 'sling' ? 'sling' : GATES[kind].mark > 0 ? 'fine' : 'foul'
           this.put(this.frames[frame], count[frame]++, x, 0, zz, turn)
           // It nods as the runner comes under it.
@@ -486,8 +488,8 @@ export class Stage {
         let size = 0.62, lift = 0
         if (part === 'hair') { item.geometry = this.wardrobe.get(`hair ${next} ${hue}`, () => parts.hair(next, hue, 'child')); lift = next === 3 || next === 5 ? 0.12 : -0.08 }
         else if (part === 'face') { item.geometry = this.wardrobe.get(`bust ${skin[next]}`, () => parts.bust(skin[next])); size = 0.6 }
-        else if (part === 'clothes') { item.geometry = this.wardrobe.get(`outfit ${next}`, () => parts.outfit(next)); size = 0.95 }
-        else { item.geometry = this.wardrobe.get(`worn ${next}`, () => parts.worn(next)); const onHead = parts.ON_HEAD.includes(next); size = onHead ? 0.72 : 1.05; lift = onHead ? -0.05 : -9 }
+        else if (part === 'clothes') { item.geometry = this.wardrobe.get(`outfit ${next}`, () => parts.outfit(next)); size = next > 3 ? 0.85 : 0.95 }
+        else { item.geometry = this.wardrobe.get(`worn ${next}`, () => parts.worn(next)); const onHead = parts.ON_HEAD.includes(next); size = onHead ? 0.72 : next === 4 ? 0.62 : 1.05; lift = onHead ? -0.05 : -9 }
         // Whatever it is, its lowest place stands on the tray.
         if (!item.geometry.boundingBox) item.geometry.computeBoundingBox()
         const floor = (part === 'worn' ? -0.3 : -0.4) - item.geometry.boundingBox!.min.y * size
