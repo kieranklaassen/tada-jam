@@ -49,8 +49,8 @@ export const slingArch = (): Shape => join([
 ])
 /** What says that a pair turns: a cog on the axle, and a round plate that it turns on. */
 export function cog(): Shape {
-  const bits: Shape[] = [paint(new THREE.CylinderGeometry(0.27, 0.27, 0.16, 20).translate(0, 3.95, 0), C.brass, METAL), paint(ball(0.17, [0, 4.08, 0], [1, 0.8, 1], 10), '#e63a34'), paint(rod([0, 0, 0], [0, 4, 0], 0.07), C.steel, METAL)]
-  for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2; bits.push(paint(new THREE.BoxGeometry(0.15, 0.15, 0.14).rotateY(-a).translate(Math.cos(a) * 0.31, 3.95, Math.sin(a) * 0.31), C.brass, METAL)) }
+  const bits: Shape[] = [paint(new THREE.CylinderGeometry(0.16, 0.16, 0.16, 20).translate(0, 3.95, 0), C.brass, METAL), paint(ball(0.17, [0, 4.08, 0], [1, 0.8, 1], 10), '#e63a34'), paint(rod([0, 0, 0], [0, 4, 0], 0.07), C.steel, METAL)]
+  for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2; bits.push(paint(new THREE.BoxGeometry(0.15, 0.15, 0.1).rotateY(-a).translate(Math.cos(a) * 0.17, 3.95, Math.sin(a) * 0.17), C.brass, METAL)) }
   return join(bits)
 }
 
@@ -70,7 +70,7 @@ export function sign(kind: GateKind): Shape {
     case 'sack': return parts.sack().translate(0, -0.83, 0).scale(1.2, 1.2, 1.2)
     case 'coil': return join([wig(), parts.coil('#e0389a')]).scale(0.86, 0.86, 0.86).translate(0, -0.32, 0)
     case 'nest': return join([wig(), parts.nest('#5b4030')]).scale(1.1, 1.1, 1.1).translate(0, -0.38, 0)
-    case 'jewels': return join([parts.crown().translate(0, -0.4, 0).scale(1.55, 1.45, 1.55), ...Array.from({ length: 13 }, (_, i) => { const a = -0.1 - (i / 12) * (Math.PI - 0.2); return paint(ball(0.12, [Math.cos(a) * 0.72, 0.1 + Math.sin(a) * 0.62, 0.3], [1, 1, 1], 10), ['#ff3f6d', '#ffcc3d', '#35c5e8', '#fffaf0'][i % 4]) })])
+    case 'jewels': return join([parts.crown().translate(0, -0.4, 0).scale(1.55, 1.45, 1.55), ...Array.from({ length: 13 }, (_, i) => { const a = -0.1 - (i / 12) * (Math.PI - 0.2); return paint(ball(0.12, [Math.cos(a) * 0.64, 0.1 + Math.sin(a) * 0.62, 0.3], [1, 1, 1], 10), ['#ff3f6d', '#ffcc3d', '#35c5e8', '#fffaf0'][i % 4]) })])
     case 'sauce': return join([['#e2321f', -0.32, 0.5], ['#ffc52b', 0.32, -0.5]].flatMap(([colour, x, turn]) => {
       const bottle = join([paint(new THREE.CylinderGeometry(0.27, 0.29, 0.62, 16), colour as string), paint(cone(0.09, 0.27, 0.2, 16).translate(0, 0.41, 0), colour as string), paint(cone(0.02, 0.09, 0.26, 10).translate(0, 0.62, 0), C.cream)]).rotateZ(Math.PI - (turn as number)).translate(x as number * 1.1, 0.2, 0)
       return [bottle, paint(ball(0.2, [(x as number) * 0.55, -0.55, 0], [1.2, 0.8, 1], 12), colour as string), paint(ball(0.1, [(x as number) * 0.3, -0.32, 0.05], [1, 1.5, 1], 8), colour as string)]

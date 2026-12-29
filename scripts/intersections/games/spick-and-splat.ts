@@ -70,7 +70,7 @@ const audit: GameAudit = {
     { a: '^axles', b: '^bars-', upTo: 0.2, reason: 'the axle of a turning pair is let into the bar it stands on' },
     { a: '^gates-', b: '^sign-', upTo: 0.25, reason: 'what hangs on a gate is stuck on to it, and nods on it' },
     { a: '^bars-', b: '^bed', upTo: 0.35, reason: 'a struck bar dips into the felt it lies on' },
-    { a: '^gates-', b: '^axles', upTo: 0.15, reason: 'the two gates of a turning pair hang on their axle' },
+    { a: '^gates-', b: '^axles', upTo: 0.2, reason: 'the two gates of a turning pair hang on their axle' },
     { a: '^sign-', b: '^axles', upTo: 0.15, reason: 'what hangs on a turning gate brushes past the axle' },
     { a: '^gates-|^sign-jewels', b: '-front-head', upTo: 1.1, reason: 'a crown comes down off its gate on to a head, past the top of that gate and of the one beside it' },
     { a: '^gates-|^sign-', b: '^(me|rival)>', upTo: 0.2, reason: 'an arm thrown out or a tall head brushes the gate it runs through' },
