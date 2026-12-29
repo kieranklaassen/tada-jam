@@ -82,6 +82,7 @@ const audit: GameAudit = {
     // The start and the end.
     { a: '^wreath-me', b: '^wreath-rival', upTo: 1.1, reason: 'a shared wreath comes apart into two out of one' },
     { a: '^wreath-', b: '^(me|rival)>', upTo: 0.3, reason: 'the wreath is laid round a neck and rests on it' },
+    { a: '^wreath-', b: '^(me|rival)>.*-body', upTo: 0.8, reason: 'the leaves of the wreath lie over the gold shoulders of the suit' },
     { a: '^rack-', b: '-hair', upTo: 0.12, reason: 'a pigtail swings over the edge of a tray' },
     { a: '^judge', b: '^deck', upTo: 0.15, reason: 'the judge rocks on his rim' },
     { a: '^stand-', b: '^deck', upTo: 0.9, reason: 'the stands come up out of the deck' },
