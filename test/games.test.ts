@@ -79,6 +79,16 @@ describe('jam games', () => {
     })
   }
 
+  it('a game that listens or looks says so in its manifest, and records nothing', () => {
+    for (const folder of folders) {
+      const files = readdirSync(join(gamesDir, folder), { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f))
+      const code = files.map((f) => readFileSync(join(gamesDir, folder, f), 'utf8')).join('\n')
+      const permissions: readonly string[] = modules[`../games/${folder}/index.ts`].game.cartridge.manifest.permissions
+      expect(code.includes('getUserMedia'), `${folder} asks for the microphone or the camera`).toBe(permissions.includes('microphone') || permissions.includes('camera'))
+      expect(code, folder).not.toContain('MediaRecorder')
+    }
+  })
+
   it("every game made from the template holds the template's frozen files, byte-equal", () => {
     const { problems, earlier } = frozenCopies(gamesDir)
     // A copy made from an earlier version of the template is not held, and is named so it is not forgotten.

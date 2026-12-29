@@ -30,6 +30,7 @@ It is iPad only and sits beside the jam's app with saves of its own (`computer.t
 |---|---|
 | `BundleSchemeHandler.swift` | serves `dist/` (or `dist-waldorf/`) at `tada-jam://app/` |
 | `SaveMirror.swift`, `shim.js` | copy `localStorage` into Application Support as it changes, and put back what the web view lost |
+| `JamViewController.swift`, `requestMediaCapturePermissionFor` | lets a game of the app itself use the microphone (Δ6 in `AGENTS.md`), and nothing use the camera |
 | `Haptics.swift` | a soft tap when a finger lands in a game, and the four feels a game can ask for with `ctx.haptics` (Δ5 in `AGENTS.md`) |
 | `JamViewController.swift` | landscape, edge to edge, edge swipes deferred, every request and navigation out refused, home page back when iOS ends the page |
 

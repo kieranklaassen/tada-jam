@@ -82,6 +82,7 @@ export const SHELVES: readonly Shelf[] = [
       'leaf-creatures': 'Join leaves and acorn caps into a creature that wakes.',
       'chalk-train': 'Draw a line, and the chalk train rides along it.',
       'blob-dash': 'Jump a blob round a ring and it plays your rhythm back.',
+      'sing-and-play': 'Sing into the speaker and the piano shows you how to play it.',
       'who-made-that-sound': 'Tap the eggs and listen for who is inside.',
       'rainbow-world': 'Arches, dolls, a horse and a silk. Start a story.',
     },
