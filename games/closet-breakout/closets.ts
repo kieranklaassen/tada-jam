@@ -1,5 +1,5 @@
 import { below, makeRng, pick, type Rng } from './rng'
-import { CLOSETS, HOUSES, type Asking, type Size } from './rules'
+import { BOLD, CLOSETS, HOUSES, type Asking, type Size } from './rules'
 
 // A room of closets, made from a seed, and which one is different. A closet is
 // a list of features; two closets that share every feature look the same.
@@ -22,7 +22,8 @@ export const BY_SIZE: Record<Size, readonly Feature[]> = {
   small: ['hinges', 'drawer', 'turn'],
 }
 
-export type Room = { asking: Asking; looks: Look[]; way: number }
+/** `plan` says how the closets are set out (layout.ts). 0 is the plain one: rows of even length, evenly apart. */
+export type Room = { asking: Asking; looks: Look[]; way: number; plan: number }
 
 export const same = (a: Look, b: Look): boolean => FEATURE_NAMES.every((f) => a[f] === b[f])
 export const differences = (a: Look, b: Look): Feature[] => FEATURE_NAMES.filter((f) => a[f] !== b[f])
@@ -51,12 +52,24 @@ function apart(rng: Rng, from: readonly Look[]): Look {
 }
 
 const GROUPS: Record<number, number> = { 8: 3, 16: 4, 32: 5 }
-/** How many closets stand on each ledge, top to bottom. */
-export const LEDGES: Record<number, readonly number[]> = { 2: [2], 4: [2, 2], 8: [4, 4], 16: [5, 6, 5], 32: [8, 8, 8, 8] }
+/** The ways to share out the closets over the ledges, top to bottom. The first of each is the plain one. */
+export const ROWS: Record<number, readonly (readonly number[])[]> = {
+  2: [[2]],
+  4: [[2, 2], [1, 3], [3, 1]],
+  8: [[4, 4], [5, 3], [2, 3, 3], [3, 3, 2], [3, 2, 3]],
+  16: [[5, 6, 5], [6, 4, 6], [4, 6, 6], [6, 5, 5], [6, 6, 4]],
+  32: [[8, 8, 8, 8], [9, 8, 8, 7], [9, 9, 7, 7], [8, 9, 8, 7], [7, 9, 9, 7]],
+}
+export const rowsOf = (n: number, plan: number): readonly number[] => ROWS[n][plan % ROWS[n].length]
+/** Plans run from 0 to just under this. */
+export const PLANS = 1000000
 
 export function makeRoom(house: number, level: number, seed: number): Room {
   const rng = makeRng(seed), n = CLOSETS[level]
-  const [asking, size] = HOUSES[house].levels[level]
+  // The room of two is always the plain one: it is where the asking is seen for the first time.
+  const plan = level === 0 ? 0 : 1 + below(rng, PLANS - 1), rows = rowsOf(n, plan)
+  const bold = level > 0 && rng.next() < BOLD
+  const [asking, size] = HOUSES[Math.min(HOUSES.length - 1, house + (bold ? 1 : 0))].levels[level]
   const way = below(rng, n), base = anyLook(rng)
   // A small difference is shown on a closet whose cut-out can face the other way.
   if (size === 'small' && !FACES.has(base.hole)) base.hole = 2 + below(rng, 3)
@@ -73,13 +86,13 @@ export function makeRoom(house: number, level: number, seed: number): Room {
   } else if (asking === 'pattern') {
     // The two looks that take turns differ by one thing of the size asked for. The way on wears the wrong one of the two.
     const pair = [base, changed(rng, base, size)]
-    looks = LEDGES[n].flatMap((count) => Array.from({ length: count }, (_, i) => pair[i % 2]))
+    looks = rows.flatMap((count) => Array.from({ length: count }, (_, i) => pair[i % 2]))
     looks[way] = pair[1 - pair.indexOf(looks[way])]
   } else {
     looks = Array.from({ length: n }, () => base)
     looks[way] = changed(rng, base, size)
   }
-  return { asking, looks: looks.map((l) => ({ ...l })), way }
+  return { asking, looks: looks.map((l) => ({ ...l })), way, plan }
 }
 
 /** Every closet that stands out by the way the room asks. A room that can be played has exactly one. `still` is seen in time and has none here. */
@@ -89,7 +102,7 @@ export function standsOut(room: Room): number[] {
   if (room.asking === 'pattern') {
     // What each place has in most ledges: even places one look, odd places another.
     let at = 0
-    const places = LEDGES[looks.length].flatMap((count) => Array.from({ length: count }, (_, i) => ({ i: at++, turn: i % 2 })))
+    const places = rowsOf(looks.length, room.plan).flatMap((count) => Array.from({ length: count }, (_, i) => ({ i: at++, turn: i % 2 })))
     const usual = [0, 1].map((turn) => most(places.filter((p) => p.turn === turn).map((p) => looks[p.i])))
     for (const p of places) if (!same(looks[p.i], usual[p.turn])) out.push(p.i)
     return out

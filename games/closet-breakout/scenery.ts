@@ -1,5 +1,5 @@
 import { alpha, blob, chrome, deep, furry, mist, mix, oval, pale, poly, slab, solid, speckle, type Box, type Ctx } from './airbrush'
-import { CORRIDOR, GARDEN, GROUND, LAYOUTS, PORTRAIT } from './layout'
+import { CORRIDOR, GARDEN, GROUND, PORTRAIT, type Layout } from './layout'
 import { makeRng } from './rng'
 
 // The places: five rooms, the corridor and the garden, each filled from edge
@@ -30,8 +30,8 @@ function wall(c: Ctx, [x, y, w, h]: View, base: string, paper: string, step: num
   speckle(c, [x, y, w, h], 0.6)
 }
 
-/** A ledge or the floor: a thick rounded slab under a carpet with a scalloped edge. */
-function ledge(c: Ctx, [x, , w]: View, top: number, thick: number, carpet: string): void {
+/** A ledge or the floor from `x` on, `w` wide: a thick slab under a carpet with a scalloped edge. */
+function ledge(c: Ctx, x: number, w: number, top: number, thick: number, carpet: string): void {
   const g = c.createLinearGradient(0, top, 0, top + thick)
   g.addColorStop(0, '#d98a48'); g.addColorStop(0.5, '#a85a2a'); g.addColorStop(1, '#5a2550')
   c.fillStyle = g; c.fillRect(x, top, w, thick)
@@ -41,7 +41,8 @@ function ledge(c: Ctx, [x, , w]: View, top: number, thick: number, carpet: strin
   c.fillStyle = k; c.beginPath()
   c.moveTo(x, top - 6)
   c.lineTo(x + w, top - 6); c.lineTo(x + w, top + drop * 0.7)
-  for (let i = Math.ceil((x + w) / each); i * each > x - each; i--) c.arc((i - 0.5) * each, top + drop * 0.7, each / 2, 0, Math.PI)
+  const count = Math.max(1, Math.round(w / each)), step = w / count
+  for (let i = count; i > 0; i--) c.arc(x + (i - 0.5) * step, top + drop * 0.7, step / 2, 0, Math.PI)
   c.lineTo(x, top - 6); c.fill()
   speckle(c, [x, top - 6, w, thick + 6], 0.5)
   c.fillStyle = alpha('#1a0838', 0.28); c.fillRect(x, top + thick, w, 10)
@@ -74,26 +75,52 @@ function plant(c: Ctx, x: number, y: number, s: number, pot: string): void {
   solid(c, slab(x - 46 * s, y - 70 * s, 92 * s, 18 * s, 7), [x - 46 * s, y - 70 * s, 92 * s, 18 * s], pale(pot, 0.2))
 }
 
+/** Windows and plants where a row leaves the wall free. A plant never stands where the goat comes in. */
+function furnish(c: Ctx, l: Layout, sky: readonly string[], night: boolean): void {
+  l.ledges.forEach((at, r) => {
+    const row = l.places.filter((p) => p.ledge === r), h = row[0].h, last = r === l.ledges.length - 1
+    let from = last ? 92 * l.goat : 0
+    for (let i = 0; i <= row.length; i++) {
+      const to = i < row.length ? row[i].x - row[i].w / 2 : 1180, space = to - from, mid = (from + to) / 2, holed = l.holes.some((k) => k.ledge === r && k.x > from && k.x < to)
+      const pot = space / 170, size = Math.min(0.95, pot, h / 210)
+      if (space > h * 0.62 && (i + r) % 2 === 0) windowAt(c, mid, at.y - h * 0.62, Math.min(84, space * 0.34, h * 0.32), sky, night)
+      else if (size > 0.5 && !holed && !(last && i === 0)) plant(c, mid, at.y, size, ['#e8485a', '#3d7be8', '#ffb02e'][(i + r) % 3])
+      if (i < row.length) from = row[i].x + row[i].w / 2
+    }
+  })
+}
+
 /** Each house begins with another of the five colours. */
-export function paintRoom(c: Ctx, v: View, level: number, house: number): void {
-  const which = (level + house * 2) % ROOMS.length, look = ROOMS[which], l = LAYOUTS[level], [x, y, w, h] = v, night = which >= 3
+export function paintRoom(c: Ctx, v: View, level: number, house: number, l: Layout): void {
+  const which = (level + house * 2) % ROOMS.length, look = ROOMS[which], [x, y, w, h] = v, night = which >= 3
   wall(c, v, look.wall, look.paper, [170, 140, 124, 104, 88][level])
   if (level === 0) {
     windowAt(c, 170, 200, 84, look.sky, night); windowAt(c, 1010, 200, 84, look.sky, night)
     lamp(c, 388, 40, '#ff8a2b'); lamp(c, 792, 40, '#ff8a2b')
     plant(c, 1106, GROUND, 1.1, '#5a63e0')
-  } else if (level === 1) {
-    windowAt(c, 170, 230, 78, look.sky, night); windowAt(c, 1040, 560, 74, look.sky, night)
-    lamp(c, 660, 34, '#ffd23c'); plant(c, 1102, l.ledges[0].y, 0.95, '#e8485a'); plant(c, 92, GROUND, 0.9, '#3d7be8')
-  } else if (level === 2) {
+  } else if (level === 1) lamp(c, 660, 34, '#ffd23c')
+  else if (level === 2) {
     for (const lx of [58, 1128]) lamp(c, lx, 52, '#40c9c0', 0.8)
   } else for (const lx of [36, 1144]) lamp(c, lx, 40, '#ff9d3c', 0.6)
   for (const at of l.ledges) {
     // The light on the wall behind each row, and the shade under its ledge.
     mist(c, 590, at.y - 40, 660, pale(look.wall, 0.4), 0.3, 0.16)
-    const last = at === l.ledges[l.ledges.length - 1]
-    ledge(c, v, at.y, last ? Math.max(l.thick, y + h - at.y + 2) : l.thick, look.carpet)
   }
+  if (level > 0) furnish(c, l, look.sky, night)
+  l.ledges.forEach((at, r) => {
+    const last = r === l.ledges.length - 1, thick = last ? Math.max(l.thick, y + h - at.y + 2) : l.thick
+    let from = x
+    for (const hole of l.holes.filter((k) => k.ledge === r)) {
+      const left = hole.x - hole.w / 2
+      // Through a hole in the floor the cellar shows. Through one in a ledge, the wall.
+      if (last) { const g = c.createLinearGradient(0, at.y, 0, at.y + thick); g.addColorStop(0, '#2a1048'); g.addColorStop(1, '#0e0424'); c.fillStyle = g; c.fillRect(left, at.y - 6, hole.w, thick + 6) }
+      ledge(c, from, left - from, at.y, thick, look.carpet)
+      // The broken edges: the end of a board on either side.
+      for (const [bx, k] of [[left, 1], [left + hole.w, -1]] as const) solid(c, poly(bx - 4 * k, at.y + 2, bx + 12 * k, at.y + 5, bx + 5 * k, at.y + 9, bx + 16 * k, at.y + 13, bx - 4 * k, at.y + 16), [Math.min(bx - 4 * k, bx + 16 * k), at.y, 20, 16], '#ffb35c')
+      from = left + hole.w
+    }
+    ledge(c, from, x + w - from, at.y, thick, look.carpet)
+  })
   // The skirting of the ceiling.
   c.fillStyle = alpha('#1a0838', 0.35); c.fillRect(x, y, w, Math.max(0, 14 - y)); mist(c, 590, 0, 760, '#1a0838', 0.35, 0.12)
 }
@@ -135,6 +162,30 @@ export function paintThing(c: Ctx, kind: number): void {
     const books = [['#5a63e0', 0, 88], ['#ff8a2b', 6, 78], ['#35b46c', -5, 82], ['#e5336f', 3, 66]] as const
     books.forEach(([k, x, w], i) => { const y = -20 - i * 19; solid(c, slab(x - w / 2, y, w, 19, 5), [x - w / 2, y, w, 19], k); c.fillStyle = '#fff6df'; c.fillRect(x + w / 2 - 14, y + 4, 12, 11) })
   }
+}
+
+/** A hole in the corridor's floor, painted once and drawn as wide as it is. Something lives down there too. */
+export const HOLE_W = 200
+export const holeBox = (low: number): Box => [-HOLE_W / 2 - 16, -14, HOLE_W + 32, low + 14]
+export function paintHole(c: Ctx, low: number): void {
+  const w = HOLE_W, g = c.createLinearGradient(0, 0, 0, low)
+  g.addColorStop(0, '#4a1a5e'); g.addColorStop(0.5, '#1c0838'); g.addColorStop(1, '#0a0220')
+  c.fillStyle = g; c.fillRect(-w / 2, -8, w, low + 8)
+  for (const [x, y] of [[-34, 104], [40, 122]] as const) for (const e of [-9, 9]) { c.fillStyle = '#ffe58a'; c.beginPath(); oval(x + e, y, 6, 7)(c); c.fill(); c.fillStyle = '#24124a'; c.beginPath(); oval(x + e, y - 2, 3, 4)(c); c.fill() }
+  for (const k of [-1, 1]) {
+    const e = (k * w) / 2
+    c.fillStyle = alpha('#1a0838', 0.5); c.fillRect(k < 0 ? e : e - 12, 0, 12, low)
+    solid(c, poly(e + 14 * k, -8, e - 18 * k, -4, e - 6 * k, 6, e - 24 * k, 14, e - 2 * k, 24, e + 14 * k, 26), [Math.min(e + 14 * k, e - 24 * k), -8, 38, 34], '#ffb35c')
+  }
+}
+/** A lamp that hangs too low, from its hook at the top down to its bulb. */
+export const lampBox = (long: number): Box => [-84, 0, 168, long + 60]
+export function paintLow(c: Ctx, long: number): void {
+  mist(c, 0, long - 20, 80, '#ff9d5c', 0.55)
+  c.strokeStyle = '#2a1650'; c.lineWidth = 7; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, long - 80); c.stroke()
+  solid(c, oval(0, long - 20, 19), [-19, long - 39, 38, 38], '#fff3a8', { round: true, shade: 0.12 })
+  chrome(c, blob(-66, long - 24, -50, long - 74, -14, long - 96, 14, long - 96, 50, long - 74, 66, long - 24), [-66, long - 96, 132, 72], true)
+  solid(c, slab(-68, long - 38, 136, 16, 8), [-68, long - 38, 136, 16], '#ff3d5a', { round: true })
 }
 
 /** One length of the corridor, laid end to end as the goat runs. */
@@ -207,17 +258,19 @@ function house(c: Ctx, x: number, y: number, w: number, h: number, wall: string,
 
 /** The houses as they stand outside, in the order of rules.ts: wall, roof, floors of windows and windows across. */
 const FRONTS = [['#4fb8e8', '#ff8a2b', 2, 3], ['#b16be0', '#2fae8e', 3, 4], ['#f0b63c', '#d8395c', 3, 5], ['#3fb58a', '#6a48c8', 4, 5], ['#e8708f', '#3a6fd8', 4, 6]] as const
-export function paintGarden(c: Ctx, v: View, houses: readonly [number, number]): void {
+/** `night` is how it looks to a goat that lost the house. */
+export function paintGarden(c: Ctx, v: View, houses: readonly [number, number], night: boolean): void {
   const [x, y, w, h] = v, g = c.createLinearGradient(0, y, 0, GARDEN.y)
-  g.addColorStop(0, '#2b2a8c'); g.addColorStop(0.4, '#b04aa8'); g.addColorStop(0.72, '#ff8f6b'); g.addColorStop(1, '#ffe08a')
+  ;(night ? ['#070722', '#141a4e', '#25407e', '#3f6f9a'] : ['#2b2a8c', '#b04aa8', '#ff8f6b', '#ffe08a']).forEach((k, i) => g.addColorStop([0, 0.4, 0.72, 1][i], k))
   c.fillStyle = g; c.fillRect(x, y, w, h)
   const rng = makeRng(12)
   for (let i = 0; i < 60; i++) mist(c, x + rng.next() * w, y + rng.next() * 260, 2 + rng.next() * 5, '#ffffff', 0.9)
-  mist(c, 590, 520, 330, '#fff6c0', 0.95); solid(c, oval(590, 520, 92), [498, 428, 184, 184], '#fff1a0', { round: true, shade: 0.1 })
-  for (const [cx, cy, s] of [[150, 150, 1.2], [560, 230, 0.9], [1040, 110, 0.8]] as const) { solid(c, blob(cx - 120 * s, cy + 20 * s, cx - 70 * s, cy - 26 * s, cx - 10 * s, cy - 44 * s, cx + 54 * s, cy - 28 * s, cx + 120 * s, cy + 16 * s, cx, cy + 34 * s), [cx - 120 * s, cy - 50 * s, 240 * s, 86 * s], '#ffb0b8', { shade: 0.35 }) }
-  for (const [hx, hy, r, k] of [[60, 860, 420, '#3f8f9a'], [1100, 900, 470, '#3a7f98'], [560, 960, 420, '#48a08a']] as const) solid(c, oval(hx, hy, r, r * 0.86), [hx - r, hy - r * 0.86, r * 2, r * 1.72], k, { round: true, shine: 0.3 })
-  GARDEN.doors.forEach((d, i) => { const [wall, roof, floors, across] = FRONTS[houses[i]]; house(c, d.x, GARDEN.y, d.w, d.h, wall, roof, floors, across) })
-  solid(c, (p) => { p.moveTo(x, GARDEN.y - 6); for (let i = 0; i * 46 < w + 46; i++) p.quadraticCurveTo(x + i * 46 + 11, GARDEN.y - 17, x + i * 46 + 23, GARDEN.y - 5), p.quadraticCurveTo(x + i * 46 + 34, GARDEN.y + 4, x + i * 46 + 46, GARDEN.y - 5); p.lineTo(x + w + 60, y + h); p.lineTo(x, y + h); p.closePath() }, [x, GARDEN.y - 18, w, Math.max(140, y + h - GARDEN.y + 18)], '#57c93e')
+  if (night) { mist(c, 590, 170, 260, '#cfe0ff', 0.6); solid(c, oval(590, 170, 66), [524, 104, 132, 132], '#f4f6ff', { round: true, shade: 0.16 }); for (const [mx, my, r] of [[572, 150, 12], [612, 178, 16], [584, 204, 8]] as const) { c.fillStyle = alpha('#9fb0dc', 0.55); c.beginPath(); oval(mx, my, r)(c); c.fill() } }
+  else { mist(c, 590, 520, 330, '#fff6c0', 0.95); solid(c, oval(590, 520, 92), [498, 428, 184, 184], '#fff1a0', { round: true, shade: 0.1 }) }
+  for (const [cx, cy, s] of [[150, 150, 1.2], [560, 230, 0.9], [1040, 110, 0.8]] as const) { solid(c, blob(cx - 120 * s, cy + 20 * s, cx - 70 * s, cy - 26 * s, cx - 10 * s, cy - 44 * s, cx + 54 * s, cy - 28 * s, cx + 120 * s, cy + 16 * s, cx, cy + 34 * s), [cx - 120 * s, cy - 50 * s, 240 * s, 86 * s], night ? '#4a5a9a' : '#ffb0b8', { shade: 0.35 }) }
+  for (const [hx, hy, r, k] of [[60, 860, 420, '#3f8f9a'], [1100, 900, 470, '#3a7f98'], [560, 960, 420, '#48a08a']] as const) solid(c, oval(hx, hy, r, r * 0.86), [hx - r, hy - r * 0.86, r * 2, r * 1.72], night ? deep(k, 0.55) : k, { round: true, shine: 0.3 })
+  GARDEN.doors.forEach((d, i) => { const [wall, roof, floors, across] = FRONTS[houses[i]]; house(c, d.x, GARDEN.y, d.w, d.h, night ? mix(wall, '#1b2260', 0.35) : wall, night ? mix(roof, '#1b2260', 0.35) : roof, floors, across) })
+  solid(c, (p) => { p.moveTo(x, GARDEN.y - 6); for (let i = 0; i * 46 < w + 46; i++) p.quadraticCurveTo(x + i * 46 + 11, GARDEN.y - 17, x + i * 46 + 23, GARDEN.y - 5), p.quadraticCurveTo(x + i * 46 + 34, GARDEN.y + 4, x + i * 46 + 46, GARDEN.y - 5); p.lineTo(x + w + 60, y + h); p.lineTo(x, y + h); p.closePath() }, [x, GARDEN.y - 18, w, Math.max(140, y + h - GARDEN.y + 18)], night ? '#1f6a52' : '#57c93e')
   for (const [fx, fy, k] of [[60, 760, '#ff5fa0'], [180, 790, '#ffffff'], [520, 770, '#ffd23c'], [640, 795, '#ff5fa0'], [1120, 768, '#ffffff'], [980, 796, '#ffd23c']] as const) { for (let i = 0; i < 5; i++) { const t = (i / 5) * Math.PI * 2; solid(c, oval(fx + Math.cos(t) * 9, fy + Math.sin(t) * 9, 7.5), [fx + Math.cos(t) * 9 - 8, fy + Math.sin(t) * 9 - 8, 16, 16], k, { shade: 0.2 }) } solid(c, oval(fx, fy, 6), [fx - 6, fy - 6, 12, 12], '#ff9d1f', { round: true }) }
 }
 

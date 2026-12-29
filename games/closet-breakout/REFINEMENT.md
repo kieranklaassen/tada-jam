@@ -5,6 +5,7 @@
 
 - Stage: gates. The sheet was checked twice by someone who did not write it. Round 1 found nine faults and round 2 fourteen, with twelve findings in the code; all are fixed in the sheet or the code. The fixed sheet has not had a third round.
 - Look in use: Airbrush gradient poster, the first choice. No other look was tried.
+- Second round, 2026-12-29, on the owner's words: harder, a house can really be lost, rooms laid out by chance, holes. Pass 5.
 - Open: never played by a child. Not seen on an iPad, not heard by a person, not run in WebKit.
 
 ### Template notes
@@ -15,8 +16,8 @@
 
 ### For the owner to decide
 
-- A stumble costs a piece of clothing and the third means caught. That number, how far back being caught puts you, and how long the runs are stand in `rules.ts`.
-- "Level again" is laid out anew, with another closet that is different.
+- The third stumble loses the house: it starts again at two closets, or an easier house does. Clothes stay lost from room to room, and each right closet brings one piece back. Speeds, numbers and chances stand in `rules.ts`.
+- A hole in a room costs nothing, one in the corridor costs a piece.
 - After thirty-two closets the goat is out, and picks an easier or a harder house. There is no room of sixty-four: the closets would be smaller than a finger.
 
 ## Pass log
@@ -29,6 +30,7 @@ Frame rates: the container's Chromium at 1180×820 and pixel ratio 2, a producti
 | 2 | The three monsters with what they took | A coat over a mouth looks like a tongue. An upside-down hat looks like a mistake. A piece is worn while it is still in the air. | Hats upright, coats beside the body, a piece is worn when it lands | not measured | Is the goal clear? |
 | 3 | Cold play of three houses by someone told nothing; the second check | "Nothing shows what I want." The hand tapped the monster's closet first. The goat hid the handles. Small handles. The end was flat. Every house looked the same. Quick taps never broke a closet. The next room was saved a second late. | The goat thinks of outside; the hand starts at the portrait; every closet clear of the goat; handles on dark plates; joy and petals outside; colours for each house; what comes next is saved at once; all the round 2 findings | 45 and 45; Wrap the Cat in the same setup 31 and 31 | A child has to say whether a still room is understood |
 | 4 | A code review of the result | The dark ring jumped open when the goat was off the stage. The hand gave the first room away. A resize wiped the flying planks. The goat's thought stayed behind when it walked off. | All of them, with tests for the ring and the resize | not measured again | As above |
+| 5 | Twenty-four rooms by chance, a run with nobody jumping, the lost house | A window stood behind the goat where it comes in. The goat smiled in its underpants. The monster outside turned its back and reached off the screen. | All three | 38 in the room of thirty-two and 38 in the run, with other work running on the same machine | Whether a lamp is understood before the first bang |
 
 ## For the pull request
 
@@ -49,7 +51,7 @@ No learning goal and no claim.
 
 ### Defaults taken for the owner
 
-The three in "For the owner to decide", and: a first visit at nine or older starts in the second house; bleating opens some wrong closets a crack as help; the first jump of all waits for the finger.
+Those in "For the owner to decide", and: a first visit at nine or older starts in the second house; bleating opens some wrong closets a crack as help; the first jump of all waits for the finger.
 
 ### What the next builder should know
 

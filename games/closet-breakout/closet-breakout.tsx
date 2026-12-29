@@ -86,6 +86,8 @@ function Mount({ ctx }: { ctx: CartridgeContext }) {
     // What happened, shown and heard. Everything one touch sets off is one voice, so that the first touch of a
     // visit is heard whole when the browser lets sound start.
     const kindOf = (e: Event): number => {
+      // Out in the night the one that caught the goat lives in the first closet.
+      if (e.type === 'beaten') return lodger(play!.world, 0).kind
       const closet = 'closet' in e ? e.closet : play!.chase ? play!.chase.closet : play!.world.room.way === 0 ? 1 : 0
       return lodger(play!.world, closet).kind
     }
@@ -100,7 +102,7 @@ function Mount({ ctx }: { ctx: CartridgeContext }) {
           if (home >= 0) notes.push(...heard(lodger(play.world, home).kind, 0.35))
         }
         if (e.type === 'burst') ctxRef.current.haptics?.play('burst')
-        else if (e.type === 'trip' || e.type === 'slam') ctxRef.current.haptics?.play('bump')
+        else if (e.type === 'trip' || e.type === 'fall' || e.type === 'bonk' || e.type === 'slam') ctxRef.current.haptics?.play('bump')
         else if (e.type === 'land' && e.hard) ctxRef.current.haptics?.play('settle')
       }
       // The tune is the run's own: it starts with it, holds its breath with the goat, and stops at the door.
