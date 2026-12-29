@@ -52,7 +52,7 @@ export type Row = { left: GateKind; right: GateKind; turning: boolean; /** How o
  * thing of a `plain` or `turning` row may be for any place. The last rows can still turn a round over.
  */
 type Ask = 'plain' | 'two' | 'sling' | 'turning'
-export const ROUND: readonly Ask[] = ['plain', 'plain', 'sling', 'turning', 'two', 'turning', 'sling', 'plain', 'turning']
+export const ROUND: readonly Ask[] = ['plain', 'plain', 'sling', 'turning', 'two', 'turning', 'sling', 'turning', 'sling']
 /** The round the game plays by itself: a gown while the pig goes for the mud, and then a sling at the pig, who has just washed. */
 export const SHOWN: readonly Row[] = [{ left: 'gown', right: 'mud', turning: false }, { left: 'shower', right: 'sling', turning: false }]
 
@@ -78,6 +78,6 @@ export const gateOn = (row: Row, x: number): GateKind => (x < 0 ? row.left : row
 
 /** What a gate is worth to somebody who looks like this, in steps of the wreath. */
 export function worth(marks: Marks, gate: GateKind, other: Marks): number {
-  if (gate === 'sling') return groomed(other) - groomed(through(other, 'mud')) > 0 ? 0.9 : 0.1
+  if (gate === 'sling') return 0.1 + 0.8 * (groomed(other) - groomed(through(other, 'mud')))
   return groomed(through(marks, gate)) - groomed(marks)
 }

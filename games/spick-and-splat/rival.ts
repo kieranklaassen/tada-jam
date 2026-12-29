@@ -17,11 +17,11 @@ export type Mind = {
 }
 export const MINDS: Readonly<Record<RivalKind, Mind>> = {
   // Loves a puddle more than the wreath, and slinging most of all.
-  pig: { sees: 9, sharp: 0.72, turning: 0.5, dodges: 0.25 },
+  pig: { sees: 9, sharp: 0.88, turning: 0.75, dodges: 0.55 },
   // Goes where the child goes, unless she sees that it is a mess.
-  parrot: { sees: 7, sharp: 0.85, turning: 0.68, dodges: 0.55 },
+  parrot: { sees: 7, sharp: 0.93, turning: 0.84, dodges: 0.74 },
   // Misses very little. Will not get wet.
-  cat: { sees: 11, sharp: 0.97, turning: 0.86, dodges: 0.85 },
+  cat: { sees: 11, sharp: 0.98, turning: 0.93, dodges: 0.9 },
 }
 
 const roll = (seed: number, row: number, salt: number): number => makeRng((seed ^ Math.imul(row + 1, 0x9e3779b1) ^ Math.imul(salt, 0x85ebca6b)) >>> 0).next()

@@ -85,7 +85,7 @@ const audit: GameAudit = {
     { a: '^start-post', b: '^start-bell', upTo: 0.15, reason: 'the bell hangs in the hook of its post' },
   ],
   moments: [
-    { name: 'first-visit', run: async (d) => { await d.reload(); await d.reload({ [SLOT]: null }); await d.wait(24000) } },
+    { name: 'first-visit', run: async (d) => { await d.reload(); await d.reload({ [SLOT]: null }); await d.wait(27000) } },
     ...[1, 2].map((n) => ({ name: `trying-on-${n}`, run: dressed(n, false) })),
     ...[0, 2].map((n) => ({ name: `two-trying-on-${n}`, run: dressed(n, true) })),
     { name: 'run-start', run: async (d) => { await open(d, { look: look(1) }); const bell = await d.find('^start-bell'); if (bell) await d.tap(bell); await d.wait(4500) } },

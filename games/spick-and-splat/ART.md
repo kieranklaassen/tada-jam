@@ -14,7 +14,7 @@ After the first sheet, which was for ages 4 to 8, the owner said three things: i
 
 What still holds: no number, tally, star, praise, prize, timer or unlock. No count of wins is kept. The one thing a win changes is which animal waits at the start, and a touch on it changes that.
 
-One line of the packs is set aside by the builder and not by the owner: `ordered-challenges-high-success.md` and `liveliness-from-causing-and-comedy.md` say difficulty never comes from speed. The pace rises by nearly half within a round, the same for both runners, and the next round starts slow again. It is one number, `FAST` in `course.ts`, and the owner's to decide after playing.
+One line of the packs is set aside by the builder and not by the owner: `ordered-challenges-high-success.md` and `liveliness-from-causing-and-comedy.md` say difficulty never comes from speed. The pace rises by about a third within a round, the same for both runners, and the next round starts slow again. After playing, the owner found the running much too fast and asked for a little slower: it is about a fifth slower at the start and a quarter at the end. The numbers are `PACE` and `FAST` in `course.ts`.
 
 ## The band and its age rule
 
@@ -56,7 +56,7 @@ None. There is no learning goal and no school idea.
 - **Swap.** Nothing to swap: what a gate does to a character is the whole content.
 - **Attention.** The next row, what the runner already has on, what the other has on, and what is in the air.
 - **Fun.** The swerve, which is the toy, and doing it to somebody.
-- **Guess.** Partly. Measured over sixty dealt rounds against each animal: a child who steers at random, and gets out of no mud's way, loses 33 rounds in 100 to the pig, 52 to the parrot and 80 to the cat. One who always takes the better gate and dodges everything wins 92, 72 and 35, shares the rest and loses none. So such a child is beaten only by their own mistake.
+- **Guess.** Partly. Measured over sixty dealt rounds against each animal: a child who steers at random, and gets out of no mud's way, loses 52 rounds in 100 to the pig, 73 to the parrot and 83 to the cat. One who plays well but not perfectly (nine right in ten where the gates stand still, two in three where they turn, every other clod dodged; a guess at a child, not a measurement) loses 34, 56 and 75 and wins 42, 18 and 8. One who always takes the better gate and dodges everything wins 85, 55 and 38, shares the rest and loses none. So such a child is beaten only by their own mistake.
 
 ## The error as a consequence
 
@@ -64,14 +64,14 @@ A foul gate does what its thing does to the runner, at once, where it can be see
 
 ## The designed order, and what is stored
 
-A round is nine rows, and each asks one kind of question, in this order: plain, plain, sling, turning, two fine ones, turning, sling, plain, turning.
+A round is nine rows, and each asks one kind of question, in this order: plain, plain, sling, turning, two fine ones, turning, sling, turning, sling. The last clod comes down just before the stands, so nobody has won before the end.
 
 - **Plain.** Something fine or something foul.
 - **Two.** Two fine things for two spots. Which one is still missing?
 - **Sling.** Something fine for me, or mud for you? The clod comes down where the other one was, a second later, and a ring on the bars shows where. Whoever moves is not hit.
 - **Turning.** A fine and a foul gate on one axle that swap places every three bars, three times or four as the seed deals, the last time half a second before the runners are there. So where they hung when first seen does not say where they will be.
 
-Which things hang there and on which side is dealt from the seed, so a round can be read and not learnt by heart. Both runners always have the same gates over them. The pace goes up from the first row to the last by nearly half.
+Which things hang there and on which side is dealt from the seed, so a round can be read and not learnt by heart. Both runners always have the same gates over them. The pace goes up from the first row to the last by about a third.
 
 Against the iPad the pig comes first, then the parrot, then the cat. When the child wins, the next one comes; whoever beat the child stays for another go. A touch on the animal at the start changes who it is, at any time, so nothing is locked.
 
@@ -84,8 +84,8 @@ A choice is saved when it is made, a gate when it is passed, the outcome when th
 ## The characters and their fixed tastes
 
 - **A child's runner.** It wants to be off: it jogs on the spot and looks from the trays to the bell. It turns its head right round to show its face after each gate: chin up in a gown, cross-eyed at a noodle, shut tight in mud. A ring in its own colour, orange or blue, runs along under it.
-- **The pig.** Loves a puddle more than the wreath, and slinging most of all. Dodges one clod in four. Sturdy, rolls a little from side to side.
-- **The parrot.** Goes where the child goes, unless she sees that it is a mess, and wears what the child wears. Dodges about half. Hops with both feet, her head jerking.
+- **The pig.** Loves a puddle more than the wreath, and slinging most of all. Dodges about half. Sturdy, rolls a little from side to side.
+- **The parrot.** Goes where the child goes, unless she sees that it is a mess, and wears what the child wears. Dodges three in four. Hops with both feet, her head jerking.
 - **The cat.** Wants to be admired and misses very little, but hates water: beside a shower she takes whatever will not dirty her, another fine thing or the sling, and gets wet only when the other gate would spoil her. Dodges nearly everything. Runs on tiptoe, tail up.
 - **The judge.** A great old brass bell with a moustache, brows and a reading glass. Wants things spotless. Likes a shine, a gown, tall hair and beads; dislikes mud, sacks, birds and sauce. He stands tall at the end of the track, and his wreath hangs from a cord between two posts.
 - **The lookers-on.** Drums with faces beside the track, who turn to watch the runners pass and hop on the beat.
@@ -100,7 +100,7 @@ In a run against the iPad either half of the glass steers the child, and the han
 
 ## The scenes
 
-- **The first showing.** On a first visit a ghost hand plays one short round with two rows: it taps the hair and the clothes, rings the bell, takes the gown while the pig runs into the mud, and slings mud at the pig, who has just washed. The judge looks them over and the wreath is the child's. About 24 seconds. Any touch ends it, and the child stands at the start, clean. It is marked as seen when it starts, and nothing else it does is saved.
+- **The first showing.** On a first visit a ghost hand plays one short round with two rows: it taps the hair and the clothes, rings the bell, takes the gown while the pig runs into the mud, and slings mud at the pig, who has just washed. The judge looks them over and the wreath is the child's. About 26 seconds. Any touch ends it, and the child stands at the start, clean. It is marked as seen when it starts, and nothing else it does is saved.
 - **Looked over.** Both land on the last bar together, hop on to two stands and turn round. The judge holds his glass to one runner's hair and then the other's, then to both faces, both clothes and both fronts, with the reaction from the grid. After each pair the wreath slides toward the finer one. Then it drops round a neck and that stand goes up, or it comes apart in two when they are equal. Then somebody may shake. About 8 seconds. A touch jumps to the wreath and not past it: the two seconds after it are who won and why, and a child who drums on the glass to hurry would otherwise never see them.
 - **Back to the start.** Caused by a touch, once the scene is over; a touch on the judge or on a runner is answered by that one instead. The track runs backwards under them, all its bars in one long glissando, and they stand at the start, clean, with the next round dealt.
 

@@ -20,8 +20,8 @@ The rules were written before the look was spiked, which is the wrong way round.
 ### For the owner to decide
 
 - The look and the toy, seen for the first time with the whole game.
-- Whether the pace may rise within a round. The packs say difficulty never comes from speed; `FAST` in `course.ts` is the one number.
-- Whether it is hard enough. The numbers are in `rival.ts` and `course.ts`.
+- Whether the pace may still rise within a round, now by a third. The packs say difficulty never comes from speed; `FAST` in `course.ts` is the one number.
+- Whether it is hard enough now, or too hard. The numbers are in `rival.ts` and `course.ts`.
 
 ## Pass log
 
@@ -40,6 +40,7 @@ Frame rates: none. The builder's machine draws in software (SwiftShader), which 
 | 9 | Code review by five fresh readers | A finger still down after a newer one lifted was dead; so was one held into the next round; a run put away coasted on when it woke, and lost the mud in the air; a new geometry every frame at the start | All fixed, the first four each with a test | |
 | 10 | The intersection audit in CI, sampled at other moments than before, and then three times as densely | The parrot's wing went through a gate post; a tipped pig sank into its bar | Arms fold in between the posts, a runner keeps a little further from them, and a tipped body rolls on its rim: `clearance.test.ts` holds both, wherever a runner is in its lane | |
 | 11 | The owner's word on the first picture: too fat, a bit odd, make them normal and more real | Every runner was a wide bell with a head of nearly half its height | A child's proportions, with waist, neck, elbows and knees; legs that reach for the bar; natural skin and hair; clothes that are clothes; faces and sleeves on the trays. Looked at from the front, the side and behind, standing, running, dressed up and dirty | Skirts are stiff; the pig keeps its hoofs and curls |
+| 12 | The owner's word after playing: the running is much too fast, make it a little slower, and I want to be able to lose | Slower alone would make it easier, and the pig dodged one clod in four | A fifth to a quarter slower; all three animals choose and dodge better; the last two rows are a turning pair and a sling, so a lead can still go; a sling is worth most when it dirties a clean face. A test plays a child who is good but not perfect and holds that it loses to each animal and still wins some | How often a real child slips is a guess |
 
 ## For the pull request
 

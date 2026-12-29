@@ -25,7 +25,12 @@ function play(race: Race, choose: Choice, dodge = true, second: Choice | null = 
   if (second) race.press(TRACK, 'rival', 0)
   for (let guard = 0; race.phase === 'run' && guard < 60 * 60; guard++) {
     const row = race.rows.findIndex((_, i) => rowAt(i) > race.d)
-    for (const [side, by] of [['me', choose], ['rival', second]] as const) if (by && row >= 0) race.steer(side, (dodge ? dodging(race, side) : null) ?? by(race, row, side) * LANE)
+    for (const [side, by] of [['me', choose], ['rival', second]] as const) {
+      // What is slung in the last row comes down after it.
+      const away = by && dodge ? dodging(race, side) : null
+      if (away !== null) race.steer(side, away)
+      else if (by && row >= 0) race.steer(side, by(race, row, side) * LANE)
+    }
     race.advance(1 / 60)
     each(race)
   }
@@ -81,6 +86,32 @@ describe('against the iPad', () => {
     // Each is harder to beat than the one before.
     expect(table[0].best).toBeGreaterThanOrEqual(table[1].best)
     expect(table[1].best).toBeGreaterThan(table[2].best)
+  })
+  it('a child who plays well but not perfectly really loses to each of them, more often to the next, and still wins some', () => {
+    // Nine right in ten where the gates stand still, two in three where they turn, and out of the way of every other clod.
+    const lost: number[] = [], won: number[] = []
+    for (let rival = 0; rival < RIVALS.length; rival++) {
+      const ends = SEEDS.flatMap((seed) => [0, 1].map((again) => {
+        const rng = makeRng(seed * 2 + again), sides = new Map<number, boolean>(), away = new Map<number, boolean>()
+        const slip = (of: Map<number, boolean>, i: number, chance: number): boolean => { if (!of.has(i)) of.set(i, rng.next() < chance); return of.get(i)! }
+        const race = start(rival, seed)
+        race.press(BELL, 'me', 0); race.press(TRACK, 'me', 0)
+        for (let guard = 0; race.phase === 'run' && guard < 60 * 60; guard++) {
+          const row = race.rows.findIndex((_, i) => rowAt(i) > race.d), shot = race.shots.find((s) => s.to === 'me')
+          if (shot && slip(away, shot.row, 0.5)) race.steer('me', shot.x > 0 ? -LANE : LANE)
+          else if (row >= 0) race.steer('me', (slip(sides, row, race.rows[row].turning ? 0.65 : 0.9) ? best : worst)(race, row, 'me') * LANE)
+          race.advance(1 / 60)
+        }
+        return race.verdict!.wreath
+      }))
+      lost.push(ends.filter((end) => end === 'rival').length / ends.length)
+      won.push(ends.filter((end) => end === 'me').length / ends.length)
+    }
+    expect(lost[0]).toBeGreaterThan(0.2)
+    expect(lost[1]).toBeGreaterThan(lost[0])
+    expect(lost[2]).toBeGreaterThan(lost[1])
+    expect(won[0]).toBeGreaterThan(0.4)
+    expect(won[2]).toBeGreaterThan(0.05)
   })
   it('going for every mess loses to the cat', () => { expect(share(2, worst, false, 'rival')).toBeGreaterThan(0.95) })
   it('beaten, it sends the next one; whoever beat the child stays', () => {
