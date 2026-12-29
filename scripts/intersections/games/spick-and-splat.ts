@@ -58,9 +58,12 @@ const audit: GameAudit = {
     '^meadow', '^hills', '^bell-flowers',
   ],
   allow: [
-    // One runner is a bell with a head, hair, clothes, finery and mess put on it, which press into each other as it leans, squashes and looks round.
-    { a: '^me>', b: '^me>', kind: 'pose', upTo: 1.3, reason: 'a runner is one soft puppet: what it wears is set into its own head and body and moves with them' },
-    { a: '^rival>', b: '^rival>', kind: 'pose', upTo: 1.3, reason: 'a runner is one soft puppet: what it wears is set into its own head and body and moves with them' },
+    // Thighs swing inside skirts, and a mouth opens in its face.
+    { a: '-thigh-|-tail', b: '-body', kind: 'pose', upTo: 1.9, reason: 'a thigh starts inside the hips and swings under the skirt, and a tail comes out from under it' },
+    { a: '-mouth', b: '-head', kind: 'pose', upTo: 1.6, reason: 'a mouth is set into its face and opens there' },
+    // One runner is a body with a head, limbs, hair, clothes, finery and mess put on it, which press into each other as it leans, squashes and looks round.
+    { a: '^me>', b: '^me>', kind: 'pose', upTo: 1.45, reason: 'a runner is one soft puppet: what it wears is set into its own head and body and moves with them' },
+    { a: '^rival>', b: '^rival>', kind: 'pose', upTo: 1.45, reason: 'a runner is one soft puppet: what it wears is set into its own head and body and moves with them' },
     { a: '^judge|^moustache', b: '^judge|^moustache', upTo: 0.6, reason: 'the face of the judge is set into his bell, and what is shaken over him sticks to it' },
     // The gates.
     { a: '^gates-', b: '^bars-', upTo: 0.2, reason: 'the posts of a gate are let into the bar they stand on' },
@@ -73,6 +76,7 @@ const audit: GameAudit = {
     { a: '^gates-|^sign-', b: '^(me|rival)>', upTo: 0.2, reason: 'an arm thrown out or a tall head brushes the gate it runs through' },
     { a: '^bars-', b: '-foot-', upTo: 0.2, reason: 'a struck bar springs back against the beater' },
     // The start and the end.
+    { a: '^wreath-me', b: '^wreath-rival', upTo: 1.1, reason: 'a shared wreath comes apart into two out of one' },
     { a: '^wreath-', b: '^(me|rival)>', upTo: 0.3, reason: 'the wreath is laid round a neck and rests on it' },
     { a: '^rack-', b: '-hair', upTo: 0.12, reason: 'a pigtail swings over the edge of a tray' },
     { a: '^judge', b: '^deck', upTo: 0.15, reason: 'the judge rocks on his rim' },

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { BAR } from './course'
 import { gait, still, stepAt, type Pose } from './gait'
 import type { Who } from './looks'
+import { SHIN, THIGH } from './view/parts'
+import { legTo } from './view/runner3d'
 
 const ALL: Who[] = ['child', 'pig', 'parrot', 'cat']
 const cycle = (who: Who): Pose[] => Array.from({ length: 40 }, (_, i) => structuredClone(gait(who, i / 20, 1, still())))
@@ -31,6 +33,17 @@ describe('the way each one runs', () => {
         for (const f of ['left', 'right'] as const) expect(Math.abs(now[f].z - last[f].z)).toBeLessThan(0.06)
         last = structuredClone(now)
       }
+    }
+  })
+})
+
+describe('a leg', () => {
+  it('reaches its foot with the knee to the front, and never stretches', () => {
+    for (let down = 0.3; down < 1.1; down += 0.05) for (let ahead = -0.4; ahead <= 0.4; ahead += 0.1) {
+      const leg = legTo(down, ahead), z = -Math.sin(leg.thigh) * THIGH - Math.sin(leg.shin) * SHIN, y = Math.cos(leg.thigh) * THIGH + Math.cos(leg.shin) * SHIN
+      const far = Math.hypot(down, ahead), k = Math.min(1, (THIGH + SHIN - 0.004) / far)
+      expect(z).toBeCloseTo(ahead * k, 4); expect(y).toBeCloseTo(down * k, 4)
+      expect(-leg.thigh).toBeGreaterThanOrEqual(-leg.shin)
     }
   })
 })

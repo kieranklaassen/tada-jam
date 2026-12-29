@@ -84,7 +84,7 @@ A choice is saved when it is made, a gate when it is passed, the outcome when th
 ## The characters and their fixed tastes
 
 - **A child's runner.** It wants to be off: it jogs on the spot and looks from the trays to the bell. It turns its head right round to show its face after each gate: chin up in a gown, cross-eyed at a noodle, shut tight in mud. A ring in its own colour, orange or blue, runs along under it.
-- **The pig.** Loves a puddle more than the wreath, and slinging most of all. Dodges one clod in four. Heavy, low, rolls from side to side.
+- **The pig.** Loves a puddle more than the wreath, and slinging most of all. Dodges one clod in four. Sturdy, rolls a little from side to side.
 - **The parrot.** Goes where the child goes, unless she sees that it is a mess, and wears what the child wears. Dodges about half. Hops with both feet, her head jerking.
 - **The cat.** Wants to be admired and misses very little, but hates water: beside a shower she takes whatever will not dirty her, another fine thing or the sling, and gets wet only when the other gate would spoil her. Dodges nearly everything. Runs on tiptoe, tail up.
 - **The judge.** A great old brass bell with a moustache, brows and a reading glass. Wants things spotless. Likes a shine, a gown, tall hair and beads; dislikes mud, sacks, birds and sauce. He stands tall at the end of the track, and his wreath hangs from a cord between two posts.
@@ -112,10 +112,10 @@ None: no learning goal, and no school skill is claimed.
 
 ## The look
 
-**Glockenspiel bars, built in 3D.** Everything is a bar, a bell, a drum or a beater. The menu's row was written for 2D and is open; no row was reserved for this game by the lead.
+**Glockenspiel bars, built in 3D.** Everything around the runners is a bar, a bell, a drum or a beater. The menu's row was written for 2D and is open; no row was reserved for this game by the lead.
 
 - **Two tracks** of enamelled metal bars in the eight colours of the scale, one colour for each note, with a steel screw at each end, on felt strips in a plain wooden frame. The tune moves by neighbours, so the colours run down the track in waves. A low bar is longer than a high one.
-- **Runners** are hand bells: a wide skirt with a rim, a round head on top, beaters for feet, small balls for hands. Heads are nearly half of their height, so a face reads across the room. Eyes are large and white, and the brow does the rest.
+- **Runners** are built as a child is, which the owner asked for after seeing them as wide hand bells: slim, about three and a half heads tall, with a neck, a waist, bent elbows and legs with knees that reach for the bar they land on. Skin and hair have natural colours. The animals have the same body, a little broader or narrower, with hooves, claws or paws. Clothes are clothes: a dotted dress, a striped shirt with shorts, a petal skirt over tights, a coat with trousers. Skirts end above the knee so that a running thigh stays under them. Arms are folded in between the posts of a gate.
 - **What hangs on a gate** is as large as a runner. It is the same thing that ends up on the runner.
 - **The meadow** is flat green with round hills, trees that are stacks of cymbals, flowers that are small bells, and drums with faces. Paler with distance, so the gates stand out against it.
 - **The judge** is a brass bell as tall as two runners, with a moustache, brows, a red nose and a wooden handle for a topknot.
@@ -125,4 +125,4 @@ One material draws all of it: a colour and a shine for each triangle, lit by a s
 
 It stays apart from Kite Tower (sanded wood) and Claw Machine (studs) by metal sheen, screws and the absence of grain, and from Lane Runner by the bars.
 
-Weak points, known: the harlequin edge of the striped dress follows its triangles, and a runner is seen from behind for most of a run, which is why hair, wings and bow are large and why it looks round after each gate.
+Weak points, known: a runner is seen from behind for most of a run, which is why hair, wings and bow are large and why it looks round after each gate.

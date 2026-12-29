@@ -66,8 +66,8 @@ export function sign(kind: GateKind): Shape {
       join([paint(new THREE.CylinderGeometry(0.5, 0.36, 0.72, 20, 1, true), '#8fa3b5', METAL), paint(new THREE.CylinderGeometry(0.43, 0.3, 0.66, 20), C.mudDark, SATIN), paint(ring(0.5, 0.05, 20, 6).rotateX(Math.PI / 2).translate(0, 0.36, 0), '#8fa3b5', METAL), paint(ball(0.47, [0, 0.34, 0], [1, 0.4, 1], 14), C.mud, SATIN)]).rotateZ(1.0).translate(0.22, 0.18, 0),
       paint(pipe([[-0.2, 0.32, 0], [-0.44, 0.16, 0], [-0.5, -0.3, 0]], 0.19, 12, 9), C.mud, SATIN), paint(ball(0.24, [-0.5, -0.4, 0], [1, 1.15, 1], 12), C.mud, SATIN), paint(ball(0.1, [-0.16, -0.32, 0.1], [1, 1.4, 1], 8), C.mud, SATIN), paint(ball(0.08, [-0.78, -0.12, 0.05], [1, 1.4, 1], 8), C.mudDark, SATIN),
     ])
-    case 'gown': return parts.gown().translate(0, -0.92, 0)
-    case 'sack': return parts.sack().translate(0, -0.84, 0)
+    case 'gown': return parts.gown().translate(0, -0.66, 0).scale(0.95, 0.95, 0.95)
+    case 'sack': return parts.sack().translate(0, -0.83, 0).scale(1.2, 1.2, 1.2)
     case 'coil': return join([wig(), parts.coil('#e0389a')]).scale(0.86, 0.86, 0.86).translate(0, -0.32, 0)
     case 'nest': return join([wig(), parts.nest('#5b4030')]).scale(1.1, 1.1, 1.1).translate(0, -0.38, 0)
     case 'jewels': return join([parts.crown().translate(0, -0.4, 0).scale(1.55, 1.45, 1.55), ...Array.from({ length: 13 }, (_, i) => { const a = -0.1 - (i / 12) * (Math.PI - 0.2); return paint(ball(0.12, [Math.cos(a) * 0.72, 0.1 + Math.sin(a) * 0.62, 0.3], [1, 1, 1], 10), ['#ff3f6d', '#ffcc3d', '#35c5e8', '#fffaf0'][i % 4]) })])

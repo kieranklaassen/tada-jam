@@ -38,6 +38,8 @@ Frame rates: none. The builder's machine draws in software (SwiftShader), which 
 | 7 | Losing, on the finished build | The stands stuck out of the front of the deck | A deeper deck | |
 | 8 | A cold look at stills only, by a reader told nothing | Start, good and bad gates and who won are read. The hand that shows the steering pointed at the pig. Not read from stills: what the sling does, that two can play beyond the two-faces knob, why the winner won in detail | Either half of the glass now steers, as with two children, and the hand moves over the child's own run | The sling is learnt only by seeing the mud fly; nobody has watched a child meet it |
 | 9 | Code review by five fresh readers | A finger still down after a newer one lifted was dead; so was one held into the next round; a run put away coasted on when it woke, and lost the mud in the air; a new geometry every frame at the start | All fixed, the first four each with a test | |
+| 10 | The intersection audit in CI, sampled at other moments than before, and then three times as densely | The parrot's wing went through a gate post; a tipped pig sank into its bar | Arms fold in between the posts, a runner keeps a little further from them, and a tipped body rolls on its rim: `clearance.test.ts` holds both, wherever a runner is in its lane | |
+| 11 | The owner's word on the first picture: too fat, a bit odd, make them normal and more real | Every runner was a wide bell with a head of nearly half its height | A child's proportions, with waist, neck, elbows and knees; legs that reach for the bar; natural skin and hair; clothes that are clothes; faces and sleeves on the trays. Looked at from the front, the side and behind, standing, running, dressed up and dirty | Skirts are stiff; the pig keeps its hoofs and curls |
 
 ## For the pull request
 
@@ -48,7 +50,7 @@ Frame rates: none. The builder's machine draws in software (SwiftShader), which 
 - **Weight, squash, follow-through.** Bars dip and spring back; bodies lean before heads; gowns, pigtails and wings follow. Each of the four kinds of runner has its own gait, held apart by a test.
 - **Kid-clear silhouettes.** Fine, foul and sling gates differ in shape as well as colour. Nothing to press is smaller than about 50 px at 1180 by 820.
 - **Wordless.** No word, letter, numeral or sign. A first visit plays one whole round by itself, and any touch ends it.
-- **60 fps on an iPad: not measured.** Counted instead: at most 71 draws and 270,000 triangles a frame (`frameBudget.test.ts`), one material, no lights, no shadow maps, no post pass, pixel ratio at most 2 with four quality steps.
+- **60 fps on an iPad: not measured.** Counted instead: at most 78 draws and 280,000 triangles a frame (`frameBudget.test.ts`), one material, no lights, no shadow maps, no post pass, pixel ratio at most 2 with four quality steps.
 - **Procedural.** No asset is loaded.
 
 ### The learning claim

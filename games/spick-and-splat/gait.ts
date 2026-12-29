@@ -23,9 +23,9 @@ type Gait = {
 }
 export const GAITS: Readonly<Record<Who, Gait>> = {
   child: { bound: 0.17, stride: 0.36, lift: 0.3, lean: 0.16, roll: 0.07, yaw: 0.1, swing: 1.1, out: 0.35, tiptoe: 0, squash: 0.07, both: false },
-  pig: { bound: 0.05, stride: 0.26, lift: 0.16, lean: 0.05, roll: 0.24, yaw: 0.04, swing: 0.4, out: 0.8, tiptoe: 0, squash: 0.11, both: false },
+  pig: { bound: 0.05, stride: 0.26, lift: 0.16, lean: 0.05, roll: 0.14, yaw: 0.04, swing: 0.5, out: 0.45, tiptoe: 0, squash: 0.11, both: false },
   parrot: { bound: 0.4, stride: 0.16, lift: 0.1, lean: 0.26, roll: 0.02, yaw: 0, swing: 0.1, out: 1.1, tiptoe: 0, squash: 0.14, both: true },
-  cat: { bound: 0.04, stride: 0.46, lift: 0.22, lean: -0.07, roll: 0.03, yaw: 0.26, swing: 0.3, out: 0.12, tiptoe: 0.13, squash: 0.02, both: false },
+  cat: { bound: 0.04, stride: 0.4, lift: 0.22, lean: -0.07, roll: 0.03, yaw: 0.26, swing: 0.3, out: 0.12, tiptoe: 0.05, squash: 0.02, both: false },
 }
 
 export const still = (): Pose => ({ up: 0, tall: 1, roll: 0, pitch: 0, yaw: 0, left: { y: 0, z: 0 }, right: { y: 0, z: 0 }, armL: 0, armR: 0, out: 0.2, headRoll: 0, headPitch: 0, headYaw: 0, tail: 0 })

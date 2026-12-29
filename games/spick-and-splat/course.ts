@@ -27,11 +27,16 @@ export const STAND_X = 1.5
 export const HOMING = 8
 
 /** From this far before a row to this far after it a runner is held to one side, clear of the post between the gates. */
-export const LOCK = 1.8, CLEAR = 0.9, NEAREST = 0.9
+export const LOCK = 1.8, CLEAR = 0.9, NEAREST = 0.94
 /** How far from the middle a runner has to be, `gap` before a row (or after it, when that is below 0). */
 export function keepOff(gap: number): number {
   if (gap > LOCK || gap < -CLEAR) return 0
   return NEAREST * Math.min(1, (LOCK - gap) / (LOCK - 0.75), (gap + CLEAR) / 0.15)
+}
+/** 0..1 how far a runner at `d` is between the posts of a row: all the way while a hand could touch one, and out of it soon after. */
+export function between(d: number, rows: number): number {
+  const gap = rowAt(Math.min(rows - 1, Math.max(0, Math.round((d - FIRST_ROW) / ROW_GAP)))) - d
+  return Math.min(1, Math.max(0, gap < 0 ? (0.95 + gap) / 0.35 : (1.3 - gap) / 0.6))
 }
 
 /**

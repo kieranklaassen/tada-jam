@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { BAR, FLIGHT, LANE, RUN_X, STAND_X, lengthOf, rowAt, turnAt } from '../course'
+import { BAR, FLIGHT, LANE, RUN_X, STAND_X, between, lengthOf, rowAt, turnAt } from '../course'
 import { GATES, GATE_KINDS, ROUND, type GateKind } from '../gates'
 import { WREATH, glance, wreathAt, type Side } from '../judging'
 import { PARTS, following, type Part } from '../looks'
@@ -308,7 +308,7 @@ export class Stage {
       // Whoever is new at the start drops in.
       if (side === 'rival' && race.phase === 'dress') a.y += 2.6 * (1 - ease((race.time - race.came) / 0.28)) ** 2
       a.turn = one.turn; a.d = race.phase === 'rewind' ? -race.d : race.d; a.speed = race.phase === 'rewind' ? 1 : race.phase === 'run' ? race.speed : 0
-      a.time = race.time + i * 0.23; a.sway = one.vx; a.gate = one.gate; a.since = one.since; a.poked = one.poked
+      a.time = race.time + i * 0.23; a.sway = one.vx; a.between = between(race.d, race.rows.length); a.gate = one.gate; a.since = one.since; a.poked = one.poked
       a.shake = race.shaking(side); a.still = race.phase === 'judge' ? race.onStand : 0
       a.sorry = race.verdict && race.phase === 'judge' && race.verdict.wreath !== 'both' && race.verdict.wreath !== side ? ease((race.t - WREATH - 0.5) / 0.6) : 0
       a.proud = ease(wreath * 2 - 1) * (race.verdict?.wreath === 'both' ? 0.6 : 1)
@@ -457,12 +457,12 @@ export class Stage {
         const then = { ...look, [part]: next }, hue = parts.hairColour('child', then)
         let size = 0.62, lift = 0
         if (part === 'hair') { item.geometry = this.wardrobe.get(`hair ${next} ${hue}`, () => parts.hair(next, hue, 'child')); lift = next === 3 ? 0.12 : -0.08 }
-        else if (part === 'face') { item.geometry = this.wardrobe.get(`head child ${skin[next]}`, () => parts.head('child', skin[next])); size = 0.68 }
-        else if (part === 'clothes') { item.geometry = this.wardrobe.get(`clothes ${next} 1`, () => parts.clothes(next, 1)); size = 0.66 }
-        else { item.geometry = this.wardrobe.get(`worn ${next}`, () => parts.worn(next)); size = 0.72; lift = next === 0 ? -0.05 : -(parts.BODY_AT + 0.62) * size + (next === 2 ? -0.1 : 0.06) }
+        else if (part === 'face') { item.geometry = this.wardrobe.get(`bust ${skin[next]}`, () => parts.bust(skin[next])); size = 0.6 }
+        else if (part === 'clothes') { item.geometry = this.wardrobe.get(`outfit ${next}`, () => parts.outfit(next)); size = 0.95 }
+        else { item.geometry = this.wardrobe.get(`worn ${next}`, () => parts.worn(next)); size = next === 0 ? 0.72 : 1.05; lift = next === 0 ? -0.05 : -9 }
         // Whatever it is, its lowest place stands on the tray.
         if (!item.geometry.boundingBox) item.geometry.computeBoundingBox()
-        const floor = -0.4 - item.geometry.boundingBox!.min.y * size
+        const floor = (part === 'worn' ? -0.3 : -0.4) - item.geometry.boundingBox!.min.y * size
         lift = part === 'clothes' ? floor : Math.max(lift, floor)
         item.position.set(x, y + lift + jump * 0.35, z)
         item.scale.setScalar(size * (1 - jump * 0.6))
@@ -500,14 +500,14 @@ export class Stage {
     this.splats.visible = splashed > 0
     if (splashed > 0) SPLATS.forEach(([x, y, r], i) => {
       const k = ease(splashed * 2.2 - i * 0.12)
-      this.splats.setMatrixAt(i, this.m.compose(this.v.set(x, y, Math.sqrt(Math.max(0.1, 1.24 - x * x)) + 0.07), this.q.setFromEuler(this.e.set(Math.PI / 2, 0, 0)), this.s.setScalar(Math.max(0.001, r * k))))
+      this.splats.setMatrixAt(i, this.m.compose(this.v.set(x, y, Math.sqrt(Math.max(0.1, 1.24 - x * x)) + 0.07), this.q.setFromEuler(this.e.set(Math.PI / 2, 0, 0)), this.s.setScalar(k < 0.3 ? 0.0001 : r * k)))
       this.splats.instanceMatrix.needsUpdate = true
     })
 
     // The glass goes to what he looks at, held out in front of the runner; at rest he has it by his side.
     const rest = [2.05, 1.7, -3.5] as const, to: [number, number, number] = [...rest]
     if (look) {
-      const s = signOf(look.who), high = { hair: 2.5, face: 2.02, clothes: 0.95, front: 1.35 }[look.spot]
+      const s = signOf(look.who), high = { hair: 2.62, face: 2.22, clothes: 1.2, front: 1.66 }[look.spot]
       to[0] = s * STAND_X; to[1] = high; to[2] = -0.55
     }
     const k = look ? ease(look.k / 0.3) : 1
@@ -536,10 +536,10 @@ export class Stage {
       if (!falls || on === 0) { wreath.position.set(x, things.CORD - 0.66, -1.6); wreath.rotation.set(0, 0, judging ? Math.sin(t * 5) * 0.09 : Math.sin(now * 1.5) * 0.07); wreath.scale.setScalar(1); continue }
       const over = ease(on / (both ? 0.45 : 0.25)), down = ease((on - 0.3) / 0.7)
       // Laid round the neck, it moves with whoever wears it.
-      const neck = 1.22 + this.runners[name].root.position.y
+      const neck = 1.53 + this.runners[name].root.position.y
       wreath.position.set(mix(x, s * STAND_X, over), mix(things.CORD - 0.66, neck, down * down), -1.6)
       wreath.rotation.set(-Math.PI / 2 * ease(on * 1.6), 0, 0)
-      wreath.scale.setScalar(mix(1, 0.98, down))
+      wreath.scale.setScalar(mix(name === 'me' ? 1 : 0.93, 0.88, down))
     }
     this.put(this.shadows, 2, 0, -0.5, -race.end - 4.6, 0, 5, 1, 4)
     this.put(this.shadows, 3, -STAND_X, 0.02, -race.end - 1.6, 0, 2.6, 1, 2.6)
@@ -617,7 +617,7 @@ export class Stage {
     if (race.phase !== 'dress' && race.phase !== 'judge') return best
     for (const [of] of SIDES) {
       const x = runnerX(race, of), y = race.height(of), z = -race.depth()
-      for (const [what, h, r] of [['hair', 2.12, 0.42], ['face', 1.64, 0.42], ['clothes', 0.85, 0.62], ['worn', 1.18, 0.2]] as const) offer({ what, of }, x, y + h, z, r)
+      for (const [what, h, r] of [['hair', 2.2, 0.36], ['face', 1.86, 0.36], ['clothes', 0.9, 0.56], ['worn', 1.38, 0.2]] as const) offer({ what, of }, x, y + h, z, r)
       if (race.phase === 'dress' && race.who(of) === 'child') for (const part of PARTS) { const [tx, ty, tz] = things.TRAYS[part]; offer({ what: part, of }, signOf(of) * RACK_X + tx, ty - 0.05, 0.35 + tz, 0.56) }
     }
     for (const what of ['bell', 'solo', 'duel', 'judge'] as const) { const one = this.where(race, { what }); if (one) offer({ what }, one.at.x, one.at.y, one.at.z, one.r, what === 'bell' ? 44 : 30) }
