@@ -31,7 +31,9 @@ It is iPad only and sits beside the jam's app with saves of its own (`computer.t
 | `BundleSchemeHandler.swift` | serves `dist/` (or `dist-waldorf/`) at `tada-jam://app/` |
 | `SaveMirror.swift`, `shim.js` | copy `localStorage` into Application Support as it changes, and put back what the web view lost |
 | `Haptics.swift` | a soft tap when a finger lands in a game, and the four feels a game can ask for with `ctx.haptics` (Δ5 in `AGENTS.md`) |
-| `JamViewController.swift` | landscape, edge to edge, edge swipes deferred, every request and navigation out refused, home page back when iOS ends the page |
+| `JamViewController.swift` | landscape, edge to edge, edge swipes deferred while a game is open (on the home page iOS's own swipes work), every request and navigation out refused, home page back when iOS ends the page |
+
+The jam's app opens on a home of its own, `harness/AppHome.tsx`: one screen, the games in a row that turns sideways, a dock of shelves, and the child's age behind a held button. A browser shows it with `?app` in the address, and so does the jam opened from an iPad's home screen.
 
 A grown-up turns haptics off in the Settings app, under Tada Jam. The showcases are left out, since they need a keyboard.
 
