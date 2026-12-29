@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { gait, jog, still, stepAt, type Pose } from '../gait'
-import type { GateKind, Marks } from '../gates'
+import { FIRST_CAST, wornAt, type Cast, type GateKind, type Marks } from '../gates'
 import type { Look as Dress, Who } from '../looks'
 import type { Look, Shape } from './look'
 import * as parts from './parts'
@@ -24,6 +24,8 @@ export type Acting = {
   who: Who
   look: Dress
   marks: Marks
+  /** What a mark stands for in this round. */
+  cast: Cast
   x: number; y: number; z: number
   /** 0 facing the child, 1 facing down the track. */
   turn: number
@@ -43,7 +45,7 @@ export type Acting = {
   fresh: { face: number; hair: number; clothes: number; worn: number }
 }
 const NONE = 99
-export const acting = (who: Who, look: Dress, marks: Marks): Acting => ({ who, look, marks, x: 0, y: 0, z: 0, turn: 0, d: 0, speed: 0, time: 0, sway: 0, between: 0, gate: null, since: NONE, poked: NONE, shake: 0, still: 0, proud: 0, sorry: 0, gazeX: 0, gazeY: 0, fresh: { face: NONE, hair: NONE, clothes: NONE, worn: NONE } })
+export const acting = (who: Who, look: Dress, marks: Marks): Acting => ({ who, look, marks, cast: FIRST_CAST, x: 0, y: 0, z: 0, turn: 0, d: 0, speed: 0, time: 0, sway: 0, between: 0, gate: null, since: NONE, poked: NONE, shake: 0, still: 0, proud: 0, sorry: 0, gazeX: 0, gazeY: 0, fresh: { face: NONE, hair: NONE, clothes: NONE, worn: NONE } })
 
 /** A jump that dies away: 0, up, and wobbling back to 0. */
 const boing = (t: number, length = 0.6): number => (t < 0 || t > length ? 0 : Math.sin((t / length) * Math.PI * 3) * (1 - t / length) ** 1.5)
@@ -90,30 +92,31 @@ export class Runner3D {
   }
 
   private worn = ''
-  private dress({ who, look, marks }: Acting): void {
+  private dress({ who, look, marks, cast }: Acting): void {
     // Most frames nobody changes anything.
-    const all = `${who} ${look.face} ${look.hair} ${look.clothes} ${look.worn} ${marks.face} ${marks.hair} ${marks.clothes} ${marks.front}`
+    const face = wornAt(cast, 'face', marks.face), hair = wornAt(cast, 'hair', marks.hair), clothes = wornAt(cast, 'clothes', marks.clothes), front = wornAt(cast, 'front', marks.front)
+    const all = `${who} ${look.face} ${look.hair} ${look.clothes} ${look.worn} ${face} ${hair} ${clothes} ${front}`
     if (all === this.worn) return
     this.worn = all
     const tint = parts.skin(who, look), hue = parts.hairColour(who, look)
-    const { sleeve, long, thigh, shin } = marks.clothes === 0 ? parts.LIMBS[look.clothes] : parts.BARE, bare = parts.limb(who, look)
+    const { sleeve, long, thigh, shin } = clothes === null ? parts.LIMBS[look.clothes] : clothes === 'suit' ? parts.SUIT : parts.BARE, bare = parts.limb(who, look)
     this.wear('headBall', `head ${who} ${tint}`, () => parts.head(who, tint))
     this.wear('eyes', `eyes ${who}`, () => parts.eyes(who))
     this.wear('mouth', 'mouth', parts.mouth)
-    this.wear('hair', marks.hair > 0 ? `coil ${hue}` : marks.hair < 0 ? `nest ${hue}` : `hair ${look.hair} ${hue}`, () => (marks.hair > 0 ? parts.coil(hue, who) : marks.hair < 0 ? parts.nest(hue, who) : parts.hair(look.hair, hue, who)))
-    this.wear('body', marks.clothes > 0 ? 'gown' : marks.clothes < 0 ? 'sack' : `clothes ${look.clothes}`, () => (marks.clothes > 0 ? parts.gown() : marks.clothes < 0 ? parts.sack() : parts.clothes(look.clothes)))
-    const onHead = look.worn === 0
-    this.wear('wornHead', onHead ? 'worn 0' : null, () => parts.worn(0))
+    this.wear('hair', hair ? `${hair} ${hue} ${who === 'child'}` : `hair ${look.hair} ${hue}`, () => (hair ? parts.HAIR_DONE[hair as keyof typeof parts.HAIR_DONE](hue, who) : parts.hair(look.hair, hue, who)))
+    this.wear('body', clothes ?? `clothes ${look.clothes}`, () => (clothes ? parts.PUT_ON[clothes as keyof typeof parts.PUT_ON]() : parts.clothes(look.clothes)))
+    const onHead = parts.ON_HEAD.includes(look.worn)
+    this.wear('wornHead', onHead ? `worn ${look.worn}` : null, () => parts.worn(look.worn))
     this.wear('wornBody', onHead ? null : `worn ${look.worn}`, () => parts.worn(look.worn))
     this.wear('armL', `arm ${who} ${tint} ${sleeve} ${long} left`, () => parts.arm(who, -1, tint, sleeve, long))
     this.wear('armR', `arm ${who} ${tint} ${sleeve} ${long} right`, () => parts.arm(who, 1, tint, sleeve, long))
     for (const part of ['thighL', 'thighR'] as const) this.wear(part, `thigh ${thigh ?? bare} ${thigh !== null}`, () => parts.thigh(thigh ?? bare, thigh !== null))
     for (const part of ['footL', 'footR'] as const) this.wear(part, `shin ${who} ${shin ?? bare} ${shin !== null}`, () => parts.shin(who, shin ?? bare, shin !== null))
     this.wear('tail', who === 'child' ? null : `tail ${who}`, () => parts.tail(who)!)
-    this.wear('faceMark', marks.face > 0 ? 'bubbles' : marks.face < 0 ? 'mud head' : null, () => (marks.face > 0 ? parts.bubbles() : parts.mudHead()))
-    this.wear('bodyMark', marks.face < 0 ? 'mud body' : null, parts.mudBody)
-    this.wear('frontHead', marks.front > 0 ? 'crown' : marks.front < 0 ? 'noodle' : null, () => (marks.front > 0 ? parts.crown() : parts.sauceHead()))
-    this.wear('frontBody', marks.front > 0 ? 'beads' : marks.front < 0 ? 'sauce' : null, () => (marks.front > 0 ? parts.beads() : parts.sauceBody()))
+    this.wear('faceMark', face === 'paint' ? `paint ${who === 'child'}` : face, () => (face === 'paint' ? parts.facePaint(who) : face === 'shower' ? parts.bubbles() : face === 'pie' ? parts.pieHead() : parts.mudHead()))
+    this.wear('bodyMark', face === 'mud' || face === 'pie' ? `${face} body` : null, () => (face === 'pie' ? parts.pieBody() : parts.mudBody()))
+    this.wear('frontHead', front && `${front} head`, () => parts.DOWN_THE_FRONT[front as keyof typeof parts.DOWN_THE_FRONT][0]())
+    this.wear('frontBody', front && `${front} body`, () => parts.DOWN_THE_FRONT[front as keyof typeof parts.DOWN_THE_FRONT][1]())
   }
 
   update(a: Acting): void {
@@ -125,14 +128,14 @@ export class Runner3D {
     const since = a.since, gate = a.gate
     // What each gate does to a runner for the moment after it.
     let spin = 0, jump = 0, tall = 0, wobble = 0, chin = 0, wide = 0
-    if (gate === 'shower') { wobble = Math.sin(since * 46) * 0.16 * hump(since, 0, 0.9); tall = 0.06 * hump(since, 0, 0.5) }
-    else if (gate === 'mud') { tall = -0.3 * hump(since, 0, 0.45); wobble = Math.sin(since * 17) * 0.24 * hump(since, 0.05, 0.9) }
-    else if (gate === 'gown') { spin = ease(since / 0.65) * Math.PI * 2; jump = 0.45 * hump(since, 0, 0.65); chin = -0.35 * hump(since, 0.6, 2) }
-    else if (gate === 'sack') { tall = -0.36 * hump(since, 0, 0.35); jump = 0.16 * hump(since, 0.32, 0.6) }
-    else if (gate === 'coil') { tall = 0.24 * hump(since, 0, 0.55); chin = -0.2 * hump(since, 0.4, 1.8) }
-    else if (gate === 'nest') { jump = 0.38 * hump(since, 0, 0.4); wobble = Math.sin(since * 30) * 0.12 * hump(since, 0.2, 0.9) }
-    else if (gate === 'jewels') { jump = 0.28 * hump(since, 0, 0.35) + 0.16 * hump(since, 0.35, 0.6); chin = -0.4 * hump(since, 0.5, 2) }
-    else if (gate === 'sauce') { tall = -0.16 * hump(since, 0, 0.3); wobble = Math.sin(since * 21) * 0.2 * hump(since, 0, 0.8) }
+    if (gate === 'shower' || gate === 'paint') { wobble = Math.sin(since * 46) * 0.16 * hump(since, 0, 0.9); tall = 0.06 * hump(since, 0, 0.5) }
+    else if (gate === 'mud' || gate === 'pie') { tall = -0.3 * hump(since, 0, 0.45); wobble = Math.sin(since * 17) * 0.24 * hump(since, 0.05, 0.9) }
+    else if (gate === 'gown' || gate === 'suit') { spin = ease(since / 0.65) * Math.PI * 2; jump = 0.45 * hump(since, 0, 0.65); chin = -0.35 * hump(since, 0.6, 2) }
+    else if (gate === 'sack' || gate === 'bag') { tall = -0.36 * hump(since, 0, 0.35); jump = 0.16 * hump(since, 0.32, 0.6) }
+    else if (gate === 'coil' || gate === 'blooms') { tall = 0.24 * hump(since, 0, 0.55); chin = -0.2 * hump(since, 0.4, 1.8) }
+    else if (gate === 'nest' || gate === 'goo') { jump = 0.38 * hump(since, 0, 0.4); wobble = Math.sin(since * 30) * 0.12 * hump(since, 0.2, 0.9) }
+    else if (gate === 'jewels' || gate === 'stars') { jump = 0.28 * hump(since, 0, 0.35) + 0.16 * hump(since, 0.35, 0.6); chin = -0.4 * hump(since, 0.5, 2) }
+    else if (gate === 'sauce' || gate === 'ice') { tall = -0.16 * hump(since, 0, 0.3); wobble = Math.sin(since * 21) * 0.2 * hump(since, 0, 0.8) }
     const poke = boing(a.poked), shaking = hump(a.shake, 0, 0.72), rattle = Math.sin(t * 58) * shaking
     const born = Math.min(a.fresh.clothes, a.fresh.worn), puff = boing(born), pop = boing(a.fresh.face), spring = boing(a.fresh.hair, 0.8)
     if (a.poked < 0.7) { jump += 0.4 * hump(a.poked, 0, 0.4); if (a.who === 'cat') spin += ease(a.poked / 0.6) * Math.PI * 2 }
@@ -148,8 +151,9 @@ export class Runner3D {
     this.lean.rotation.set(mix(onSpot.pitch, pose.pitch), mix(onSpot.yaw, pose.yaw) + rattle * 0.7, mix(onSpot.roll, pose.roll) - a.sway * 0.05 * faces + wobble + rattle * 0.12)
     const wide3 = parts.wideOf(a.who)
     for (const one of [m.body, m.bodyMark, m.frontBody, m.wornBody]) { one.scale.x = wide3; one.scale.z = wide3 }
+    const gowned = wornAt(a.cast, 'clothes', a.marks.clothes) === 'gown'
     // Tipped over, it rolls on its rim and not through the bar.
-    const { x: tip, z: roll } = this.lean.rotation, [rim, low] = a.marks.clothes > 0 ? [0.57, 0.11] : [0.36, 0.38]
+    const { x: tip, z: roll } = this.lean.rotation, [rim, low] = gowned ? [0.57, 0.11] : [0.36, 0.38]
     this.lean.position.y = Math.max(up, 0.03 + rim * wide3 * this.lean.scale.x * Math.sin(Math.min(1.2, Math.hypot(tip, roll))) - low * size)
     // The head comes after the body, and looks back at the child once something has happened to it.
     const back = a.turn > 0.5 ? ease((since - 0.35) / 0.25) * (1 - ease((since - 1.75) / 0.35)) * (gate ? 1 : 0) : 0
@@ -188,11 +192,11 @@ export class Runner3D {
       m.tail.position.set(0, parts.BODY_AT + 0.1, -0.16 * wide3 - (a.marks.clothes !== 0 || a.look.clothes !== 1 ? 0.13 : 0))
       m.tail.rotation.set(0, mix(onSpot.tail, pose.tail) * 0.6 + Math.sin(t * 6) * 0.2 * a.proud, Math.sin(t * 2.2) * 0.16)
     }
-    if (a.marks.face > 0) m.faceMark.rotation.y = t * 1.3
+    if (wornAt(a.cast, 'face', a.marks.face) === 'shower') m.faceMark.rotation.y = t * 1.3
     else m.faceMark.rotation.y = 0
-    if (a.marks.clothes > 0) m.body.rotation.y = Math.sin(t * 5) * 0.08
+    if (gowned) m.body.rotation.y = Math.sin(t * 5) * 0.08
     else m.body.rotation.y = 0
     // A thing just put on comes down on to its place.
-    m.frontHead.position.y = a.gate === 'jewels' ? 1.1 * (1 - ease(since / 0.32)) ** 2 : 0
+    m.frontHead.position.y = a.gate === 'jewels' || a.gate === 'stars' ? 1.1 * (1 - ease(since / 0.32)) ** 2 : 0
   }
 }

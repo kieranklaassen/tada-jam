@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import type { Look, Who } from '../looks'
-import { C, ENAMEL, FELT, METAL, SATIN, ball, cone, join, paint, pipe, ring, rod, turned, type Shape } from './look'
+import { C, ENAMEL, FELT, METAL, SATIN, ball, cone, join, paint, pipe, ring, rod, star, turned, type Shape } from './look'
 
 // What a runner is put together from, each part one shape in its own colours.
 // Everybody is built as a child is: about three and a half heads tall, with a
@@ -29,7 +29,7 @@ const button = (r: number, colour: string, shine = ENAMEL, flat = 0.4): Shape =>
 type Tint = string | ((x: number, y: number, z: number) => string)
 /** In thin rings, so that a stripe has somewhere to begin. */
 const RINGS = Array.from({ length: 19 }, (_, i): readonly [number, number] => [torsoAt(i * 0.04), i * 0.04])
-const torso = (colour: Tint, shine = SATIN): Shape => paint(turned([TORSO[0], TORSO[1], ...RINGS, ...TORSO.slice(-2)], 20).scale(1, 1, DEEP).translate(0, BODY_AT, 0), colour, shine)
+const torso = (colour: Tint, shine = SATIN): Shape => paint(turned(typeof colour === 'string' ? TORSO : [TORSO[0], TORSO[1], ...RINGS, ...TORSO.slice(-2)], 20).scale(1, 1, DEEP).translate(0, BODY_AT, 0), colour, shine)
 /** A skirt from the waist down, through rings of so wide at so high. */
 const skirt = (rings: readonly (readonly [number, number])[], colour: Tint, deep = 0.82): Shape => paint(turned([...rings, [rings[rings.length - 1][0] * 0.9, rings[rings.length - 1][1] + 0.03], [0.12, 0.05]], 24).scale(1, 1, deep).translate(0, BODY_AT, 0), colour, SATIN)
 const band = (r: number, tube: number, h: number, colour: string, shine = SATIN, deep = DEEP): Shape => paint(ring(r, tube, 26, 7).rotateX(Math.PI / 2).scale(1, 1, deep).translate(0, BODY_AT + h, 0), colour, shine)
@@ -44,7 +44,13 @@ export const LIMBS: readonly { sleeve: string | null; long: boolean; thigh: stri
   { sleeve: '#ff5d5d', long: false, thigh: '#2f5fb0', shin: null },
   { sleeve: '#8f5fd0', long: true, thigh: '#ff8fc0', shin: '#ff8fc0' },
   { sleeve: '#ffb428', long: true, thigh: '#2f5fb0', shin: '#2f5fb0' },
+  { sleeve: '#ffd23f', long: false, thigh: '#3f74bd', shin: '#3f74bd' },
+  { sleeve: '#2fa866', long: true, thigh: '#454b6e', shin: '#454b6e' },
 ]
+/** The arms and legs of the suit of stars. */
+export const SUIT = { sleeve: C.night, long: true, thigh: C.night, shin: C.night }
+/** Part of a turned shape: `wide` round to either side of `middle`, which is 0 in front. */
+const partly = (profile: readonly (readonly [number, number])[], middle: number, wide: number, segments = 14): Shape => new THREE.LatheGeometry(profile.map(([x, y]) => new THREE.Vector2(x, y)), segments, middle - wide, wide * 2)
 export function clothes(which: number): Shape {
   if (which === 0) {
     // A summer dress with dots.
@@ -62,6 +68,26 @@ export function clothes(which: number): Shape {
     const parts = [torso('#8f5fd0'), skirt([[0.182, 0.3], [0.24, 0.17], [0.31, 0.02], [0.33, -0.05]], '#6f42b0', 0.94), band(0.183, 0.024, 0.3, '#ffd23f')]
     for (const [n, h, r, tilt, long] of [[9, 0.03, 0.3, 0.55, 0.15], [8, 0.14, 0.245, 0.6, 0.12]] as const) for (let i = 0; i < n; i++) { const a = ((i + (n === 8 ? 0.5 : 0)) / n) * Math.PI * 2; parts.push(paint(ball(0.1, [0, 0, 0], [1, long / 0.1, 0.22], 10).rotateX(-tilt), i % 2 ? '#ffd23f' : '#ff8fc0', SATIN).rotateY(a).translate(Math.sin(a) * r, BODY_AT + h, Math.cos(a) * r * 0.94)) }
     for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2; parts.push(paint(ball(0.05, [Math.sin(a) * 0.125, BODY_AT + 0.735, Math.cos(a) * 0.1], [1, 0.6, 1], 8), '#ffd23f', SATIN)) }
+    return join(parts)
+  }
+  if (which === 4) {
+    // Dungarees over a yellow shirt.
+    const blue = '#3f74bd', pale = '#79a6e0', over = (h: number): readonly [number, number] => [torsoAt(h) + 0.014, h]
+    const parts = [torso((_, y) => (y < BODY_AT + 0.28 ? blue : '#ffd23f')), partly([over(0.26), over(0.36), over(0.46), over(0.56), [torsoAt(0.56) - 0.03, 0.565]], 0, 0.72).scale(1, 1, DEEP).translate(0, BODY_AT, 0), band(0.187, 0.02, 0.29, pale), band(0.115, 0.024, 0.745, '#fff6e2')]
+    parts[1] = paint(parts[1], blue, SATIN)
+    for (const s of [-1, 1]) {
+      parts.push(paint(pipe([[s * 0.1, BODY_AT + 0.54, 0.165], [s * 0.115, BODY_AT + 0.67, 0.135], [s * 0.12, BODY_AT + 0.735, 0.02], [s * 0.1, BODY_AT + 0.67, -0.135], [s * 0.05, BODY_AT + 0.48, -0.16], [0, BODY_AT + 0.3, -0.145]], 0.02, 18, 6), blue, SATIN), onBody(button(0.03, C.brass, METAL), s * 0.5, 0.53, 0.02))
+      parts.push(onBody(paint(new THREE.BoxGeometry(0.1, 0.1, 0.02), pale, SATIN), Math.PI + s * 0.5, 0.14, 0.008))
+    }
+    parts.push(onBody(paint(new THREE.BoxGeometry(0.13, 0.1, 0.02), pale, SATIN), 0, 0.42, 0.022), onBody(paint(ball(0.03, [0, 0, 0], [1, 1, 0.4], 8), '#e63a34'), 0, 0.43, 0.036))
+    return join(parts)
+  }
+  if (which === 5) {
+    // A soft green jumper with a hood, a pocket and a star on the back.
+    const green = '#2fa866', dark = '#1f8049'
+    const parts = [torso((_, y) => (y < BODY_AT + 0.1 ? '#454b6e' : green)), paint(turned([[0.19, 0.34], [0.226, 0.22], [0.238, 0.1], [0.22, 0.085]], 24).scale(1, 1, 0.76).translate(0, BODY_AT, 0), green, SATIN), band(0.226, 0.022, 0.09, dark, SATIN, 0.76), band(0.12, 0.034, 0.745, dark, SATIN, 0.85)]
+    parts.push(paint(ball(0.15, [0, BODY_AT + 0.68, -0.15], [1.15, 0.85, 0.62], 14), green, SATIN), paint(ball(0.1, [0, BODY_AT + 0.755, -0.13], [1.1, 0.5, 0.7], 12), dark, SATIN))
+    parts.push(onBody(paint(new THREE.BoxGeometry(0.2, 0.1, 0.03), dark, SATIN), 0, 0.23, 0.026), onBody(paint(star(0.1, 0.03), '#ffd23f'), Math.PI, 0.42, 0.012), ...[-1, 1].map((s) => paint(rod([s * 0.05, BODY_AT + 0.71, 0.13], [s * 0.055, BODY_AT + 0.54, 0.165], 0.011, 0.011, 6), '#fff6e2', SATIN)))
     return join(parts)
   }
   // A coat with brass buttons and a blue collar.
@@ -89,11 +115,40 @@ export function gown(): Shape {
     g.computeVertexNormals()
     parts.push(paint(g.scale(1, 1, 0.9).translate(0, BODY_AT + (top + low) / 2, 0), colour, SATIN))
     const hem = Array.from({ length: 18 }, (_, i): At => { const a = (i / 18) * Math.PI * 2, r = r1 * (1 + 0.06 * Math.cos(a * 9)); return [Math.cos(a) * r, BODY_AT + low, Math.sin(a) * r * 0.9] })
-    parts.push(paint(pipe(hem, 0.022, 54, 5, true), C.gold, METAL))
+    parts.push(paint(pipe(hem, 0.022, 54, 4, true), C.gold, METAL))
   }
   // The bow behind, since a runner is seen from behind.
   for (const s of [-1, 1]) parts.push(paint(ball(0.13, [s * 0.14, BODY_AT + 0.31, -0.19], [1.15, 0.75, 0.4], 12), C.gold, SATIN), paint(rod([s * 0.03, BODY_AT + 0.29, -0.2], [s * 0.13, BODY_AT - 0.05, -0.36], 0.03, 0.05), C.gold, SATIN))
   parts.push(paint(ball(0.055, [0, BODY_AT + 0.31, -0.21], [1, 1, 0.7], 10), C.ruby))
+  return join(parts)
+}
+
+/** A suit of stars: midnight blue with tails, gold edges, and a white front with a bow tie. */
+export function suit(): Shape {
+  const over = (h: number): readonly [number, number] => [torsoAt(h) + 0.012, h]
+  const parts: Shape[] = [torso(C.night, ENAMEL), paint(partly([over(0.3), over(0.42), over(0.54), over(0.64), over(0.7)], 0, 0.42, 10).scale(1, 1, DEEP).translate(0, BODY_AT, 0), '#fff6e2', SATIN), band(0.19, 0.026, 0.29, C.gold, METAL), band(0.12, 0.034, 0.74, C.nightPale, SATIN, 0.85)]
+  for (const s of [-1, 1]) {
+    // Lapels, a bow tie, gold on the shoulders, and two long tails behind.
+    parts.push(paint(pipe([[s * 0.1, BODY_AT + 0.74, 0.09], [s * 0.115, BODY_AT + 0.6, 0.165], [s * 0.085, BODY_AT + 0.44, 0.165], [s * 0.05, BODY_AT + 0.31, 0.15]], 0.026, 10, 6), C.gold, METAL), paint(ball(0.055, [s * 0.052, BODY_AT + 0.69, 0.155], [1.1, 0.75, 0.5], 10), C.ruby), paint(ball(0.1, [s * 0.225, BODY_AT + 0.66, 0], [1, 0.45, 0.95], 12), C.gold, METAL))
+    const tail = ball(0.11, [0, -0.27, 0], [0.95, 2.6, 0.24], 14).rotateX(0.2).rotateZ(s * 0.07)
+    parts.push(paint(tail, C.night, ENAMEL).translate(s * 0.1, BODY_AT + 0.27, -0.165), paint(star(0.065, 0.025).rotateY(Math.PI), C.gold).translate(s * 0.135, BODY_AT - 0.14, -0.29))
+  }
+  for (const [a, h, r] of [[Math.PI, 0.52, 0.095], [Math.PI - 0.75, 0.38, 0.05], [Math.PI + 0.75, 0.38, 0.05], [1.05, 0.46, 0.045], [-1.05, 0.52, 0.045], [Math.PI - 0.8, 0.62, 0.04], [Math.PI + 0.8, 0.62, 0.04]] as const) parts.push(onBody(paint(star(r, 0.03), C.gold), a, h, 0.014))
+  return join(parts)
+}
+
+/** A rubbish bag, knotted round the neck, with a banana and a tin still on it. */
+export function bag(): Shape {
+  const profile = [[0.24, -0.34], [0.31, -0.33], [0.335, -0.16], [0.325, 0.08], [0.3, 0.3], [0.285, 0.5], [0.22, 0.66], [0.13, 0.75], [0, 0.76]] as const, g = turned(profile, 30), p = g.attributes.position
+  // Creased from top to bottom, as thin plastic is.
+  for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), y = p.getY(i), k = 1 + 0.045 * Math.sin(a * 9 + y * 5) + 0.035 * Math.sin(a * 5 - y * 16); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k) }
+  g.computeVertexNormals()
+  const parts: Shape[] = [paint(g.scale(1, 1, 0.8).translate(0, BODY_AT, 0), C.bin, ENAMEL), band(0.14, 0.03, 0.735, '#ffd23f', SATIN, 0.9)]
+  for (const s of [-1, 1]) parts.push(paint(ball(0.075, [s * 0.09, BODY_AT + 0.74, 0.14], [1.3, 0.55, 0.5], 10).translate(0, 0, 0), '#ffd23f', SATIN))
+  // A brown old banana is stuck to the back, and one more in front.
+  for (const [x, y, z, tip] of [[-0.1, 0.4, -0.25, -0.5], [0.12, 0.16, 0.265, 0.5]] as const)
+    parts.push(join([paint(pipe([[-0.15, 0.07, 0], [-0.09, -0.02, 0], [0, -0.055, 0], [0.09, -0.02, 0], [0.15, 0.07, 0]], 0.042, 12, 7), '#f2c62e', SATIN), ...[-0.155, 0.155].map((e) => paint(ball(0.024, [e, 0.085, 0], [1, 1.3, 1], 6), '#6b4a1c', SATIN))]).rotateZ(tip).translate(x, BODY_AT + y, z))
+  parts.push(join([paint(new THREE.CylinderGeometry(0.06, 0.06, 0.14, 14), C.steel, METAL), paint(new THREE.CylinderGeometry(0.063, 0.063, 0.08, 14), '#e63a34')]).rotateZ(0.5).translate(0.14, BODY_AT + 0.28, -0.26), paint(ball(0.07, [-0.15, BODY_AT + 0.42, 0.225], [1, 1.1, 0.5], 10), '#d9402f', SATIN), paint(ball(0.045, [-0.15, BODY_AT + 0.43, 0.255], [1, 1.1, 0.4], 8), '#fff1c9', SATIN))
   return join(parts)
 }
 
@@ -125,7 +180,7 @@ const BASE: Readonly<Record<Who, { head: string; wide: number; hair: string; lim
   cat: { head: '#8d86b8', wide: 0.9, hair: '#3d3566', limb: '#8d86b8', beater: '#fff6e2' },
 }
 export const wideOf = (who: Who): number => BASE[who].wide
-const HAIR = ['#c4602a', '#4d2c20', '#2b211f', '#e5bd62'] as const
+const HAIR = ['#c4602a', '#4d2c20', '#2b211f', '#e5bd62', '#6b3a22', '#a8482c'] as const
 export const hairColour = (who: Who, look: Look): string => (who === 'child' ? HAIR[look.hair] : BASE[who].hair)
 export const limb = (who: Who, look: Look): string => (who === 'child' ? SKINS[look.face] : BASE[who].limb)
 export const skin = (who: Who, look: Look): string => (who === 'child' ? SKINS[look.face] : BASE[who].head)
@@ -205,6 +260,23 @@ export function hair(which: number, colour: string, who: Who): Shape {
       const a = -0.95 + i * 0.44, long = 0.44 - Math.abs(i - 2.4) * 0.05
       parts.push(paint(ball(0.16, [0, 0, 0], [0.42, long / 0.16, 1], 10).translate(0, HEAD_R + long * 0.45, 0).rotateX(-a), i % 2 ? colour : '#e63a34', SATIN))
     }
+  } else if (which === 4) {
+    // Two buns, high up, each with a ribbon round it.
+    parts.push(cap(colour))
+    for (let i = 0; i < 5; i++) parts.push(paint(ball(0.12, [-0.22 + i * 0.11, 0.37, 0.31 - Math.abs(i - 2) * 0.03], [1, 0.62, 0.7], 10), colour, SATIN))
+    for (const s of [-1, 1]) {
+      const bun = [paint(ball(0.2, [0, 0.13, 0], [1, 0.92, 1], 14), colour, SATIN), paint(ring(0.135, 0.05, 16, 7).rotateX(Math.PI / 2).translate(0, 0.21, 0), colour, SATIN), paint(ring(0.14, 0.036, 16, 6).rotateX(Math.PI / 2).translate(0, -0.02, 0), '#17b0a0')]
+      parts.push(join(bun).rotateZ(-s * 0.5).translate(s * 0.27, 0.45, -0.06))
+    }
+  } else if (which === 5) {
+    // Long and loose, down over the shoulders at the back, with a band.
+    parts.push(cap(colour))
+    for (const x of [-0.17, 0.02, 0.2]) parts.push(paint(ball(0.13, [x, 0.36, 0.28], [1.05, 0.55, 0.7], 10), colour, SATIN))
+    for (let i = 0; i < 9; i++) {
+      const a = Math.PI + (i - 4) * 0.36, x = Math.sin(a), z = Math.cos(a)
+      parts.push(paint(pipe([[x * 0.4, 0.2, z * 0.4], [x * 0.5, -0.12, z * 0.5], [x * 0.5, -0.45, z * 0.5 - 0.03], [x * (0.52 + (i % 2) * 0.05), -0.74 - (i % 2) * 0.07, z * 0.53 - 0.06]], 0.11, 8, 7), colour, SATIN), paint(ball(0.108, [x * (0.52 + (i % 2) * 0.05), -0.74 - (i % 2) * 0.07, z * 0.53 - 0.06], [1, 1.2, 1], 8), colour, SATIN))
+    }
+    parts.push(paint(ring(HEAD_R + 0.055, 0.036, 26, 6, Math.PI).translate(0, 0.05, 0).rotateX(-0.25), '#ffd23f'))
   } else {
     parts.push(cap(colour))
     for (const x of [-0.18, 0, 0.18]) parts.push(paint(ball(0.13, [x, 0.36, 0.28], [1, 0.55, 0.7], 10), colour, SATIN))
@@ -219,9 +291,31 @@ export function hair(which: number, colour: string, who: Who): Shape {
 /** Hair done: as tall again as the head, with pearls on pins. */
 export function coil(colour: string, who?: Who): Shape {
   const parts: Shape[] = [cap(colour), ...brows(colour, who)]
-  for (let i = 0; i < 5; i++) parts.push(paint(ring(0.235 - i * 0.032, 0.115 - i * 0.008, 20, 8).rotateX(Math.PI / 2 + 0.12).translate(0, 0.46 + i * 0.165, -0.03), colour, SATIN))
+  for (let i = 0; i < 5; i++) parts.push(paint(ring(0.235 - i * 0.032, 0.115 - i * 0.008, 16, 6).rotateX(Math.PI / 2 + 0.12).translate(0, 0.46 + i * 0.165, -0.03), colour, SATIN))
   parts.push(paint(ball(0.13, [0, 1.24, -0.03], [1, 0.9, 1], 12), colour, SATIN))
-  for (const [a, y] of [[0.5, 0.6], [2.2, 0.72], [3.7, 0.58], [5, 0.86], [1.3, 0.98]]) parts.push(paint(rod([Math.sin(a) * 0.2, y, Math.cos(a) * 0.2 - 0.03], [Math.sin(a) * 0.42, y + 0.1, Math.cos(a) * 0.42 - 0.03], 0.018, 0.018, 5), C.gold, METAL), paint(ball(0.07, [Math.sin(a) * 0.44, y + 0.11, Math.cos(a) * 0.44 - 0.03], [1, 1, 1], 10), C.pearl))
+  for (const [a, y] of [[0.5, 0.6], [2.2, 0.72], [3.7, 0.58], [5, 0.86], [1.3, 0.98]]) parts.push(paint(rod([Math.sin(a) * 0.2, y, Math.cos(a) * 0.2 - 0.03], [Math.sin(a) * 0.42, y + 0.1, Math.cos(a) * 0.42 - 0.03], 0.018, 0.018, 5), C.gold, METAL), paint(ball(0.07, [Math.sin(a) * 0.44, y + 0.11, Math.cos(a) * 0.44 - 0.03], [1, 1, 1], 8), C.pearl))
+  return join(parts)
+}
+
+/** Hair full of flowers: a high crown of leaves, and blooms as large as a hand. */
+export function blooms(colour: string, who?: Who): Shape {
+  const parts: Shape[] = [cap(colour), ...brows(colour, who), paint(ring(0.36, 0.09, 18, 6).rotateX(Math.PI / 2).translate(0, 0.4, -0.05), '#3f9e4d', SATIN), paint(ball(0.33, [0, 0.52, -0.05], [1, 0.75, 1], 14), '#3f9e4d', SATIN)]
+  const flower = (r: number, petal: string, heart: string): Shape => join([...Array.from({ length: 6 }, (_, i) => { const a = (i / 6) * Math.PI * 2; return paint(ball(r * 0.42, [Math.cos(a) * r * 0.62, 0, Math.sin(a) * r * 0.62], [1, 0.42, 1], 7), petal, SATIN) }), paint(ball(r * 0.34, [0, r * 0.14, 0], [1, 0.7, 1], 8), heart)])
+  const lay = (one: Shape, a: number, up: number, far: number, y: number): Shape => one.rotateX(Math.PI / 2 - up).rotateY(a).translate(Math.sin(a) * far * Math.cos(up), y + far * Math.sin(up), Math.cos(a) * far * Math.cos(up) - 0.05)
+  for (const [a, up, r, petal, heart] of [[0.35, 0.5, 0.27, '#ff6d9f', '#ffd23f'], [1.65, 0.45, 0.24, '#fff6e2', '#ff9a4d'], [2.85, 0.5, 0.29, '#ffb428', '#a8482c'], [4.05, 0.45, 0.25, '#b78cf0', '#ffd23f'], [5.25, 0.5, 0.25, '#6cc7f2', '#fff6e2'], [0, 1.5, 0.29, '#ff5d5d', '#ffd23f']] as const) parts.push(lay(flower(r, petal, heart), a, up, 0.39, 0.48))
+  return join(parts)
+}
+/** Slime from the crown down, in long drips, with two eyes that somebody left in it. */
+export function goo(colour: string, who?: Who): Shape {
+  const parts: Shape[] = [cap(colour), ...brows(colour, who), paint(new THREE.SphereGeometry(HEAD_R + 0.1, 22, 8, 0, Math.PI * 2, 0, 1.05).rotateX(-0.42), C.goo), paint(ball(0.3, [0, 0.52, -0.1], [1.1, 0.62, 1], 10), C.goo)]
+  for (let i = 0; i < 11; i++) {
+    const a = 0.55 + (i / 10) * (Math.PI * 2 - 1.1), long = 0.2 + ((i * 7) % 5) * 0.09, r = HEAD_R + 0.045, x = Math.sin(a) * r, z = Math.cos(a) * r - 0.02, top = 0.2 - 0.12 * Math.cos(a)
+    parts.push(paint(rod([x * 0.93, top + 0.12, z * 0.93], [x, top - long, z], 0.07, 0.048, 6), C.goo), paint(ball(0.068, [x, top - long, z], [1, 1.25, 1], 7), i % 3 ? C.goo : C.gooDark))
+  }
+  for (const [x, long] of [[-0.2, 0.09], [0.04, 0.03], [0.24, 0.14]]) parts.push(paint(rod([x, 0.45, HEAD_R * 0.62], [x, 0.36 - long, HEAD_R * 0.93], 0.06, 0.045, 6), C.goo), paint(ball(0.06, [x, 0.36 - long, HEAD_R * 0.94], [1, 1.2, 1], 7), C.goo))
+  // A few strands stuck up in points.
+  for (const [x, z, h] of [[-0.16, -0.05, 0.3], [0.02, -0.16, 0.42], [0.18, -0.02, 0.34]]) parts.push(paint(cone(0.012, 0.1, h, 9).rotateZ(-x * 1.3).translate(x * 1.3, 0.62 + h / 2, z), C.gooDark))
+  for (const s of [-1, 1]) parts.push(paint(ball(0.095, [s * 0.13, 0.72, 0.16], [1, 1, 1], 9), C.white), paint(ball(0.048, [s * 0.12, 0.735, 0.24], [1, 1, 0.6], 8), C.black))
   return join(parts)
 }
 
@@ -257,6 +351,18 @@ export function worn(which: number): Shape {
     parts.push(paint(pipe([[0.07, y, -0.14], [0.1, y - 0.06, -0.24], [0.11, y - 0.26, -0.29], [0.13, y - 0.48, -0.37]], 0.05, 14, 8).scale(1.2, 1, 1), stripe, FELT))
     return join(parts)
   }
+  if (which === 4) {
+    // A hero's cape with a gold collar and a star.
+    const red = '#e63a34', out = [[0.135, 0.76], [0.235, 0.66], [0.3, 0.4], [0.385, 0.1], [0.47, -0.24]] as const, inside = out.map(([r, h]): readonly [number, number] => [r - 0.022, h]).reverse()
+    const y = BODY_AT, back = Math.PI
+    return join([paint(partly([...inside, ...out, inside[0]], back, 1.2, 18).scale(0.9, 1, 0.86).translate(0, y, -0.02), red, SATIN), paint(ring(0.13, 0.034, 24, 7).rotateX(Math.PI / 2).translate(0, y + 0.765, 0), C.gold, METAL), paint(ball(0.05, [0, y + 0.755, 0.14], [1, 1, 0.6], 10), C.gold, METAL), paint(star(0.14, 0.03).rotateX(0.2).rotateY(Math.PI), '#ffd23f').translate(0, y + 0.3, -0.31)])
+  }
+  if (which === 5) {
+    // Large headphones.
+    const parts: Shape[] = [paint(ring(HEAD_R + 0.085, 0.045, 26, 8, Math.PI).translate(0, 0.02, -0.02), '#fff6e2')]
+    for (const s of [-1, 1]) parts.push(paint(new THREE.CylinderGeometry(0.19, 0.19, 0.13, 20).rotateZ(Math.PI / 2).translate(s * (HEAD_R + 0.065), 0, -0.02), '#8f5fd0'), paint(new THREE.CylinderGeometry(0.12, 0.13, 0.05, 18).rotateZ(Math.PI / 2).translate(s * (HEAD_R + 0.145), 0, -0.02), '#ffd23f'), paint(ring(0.15, 0.05, 18, 7).rotateY(Math.PI / 2).translate(s * (HEAD_R + 0.005), 0, -0.02), '#2a2350', FELT))
+    return join(parts)
+  }
   // A pair of butterfly wings.
   const parts: Shape[] = []
   for (const s of [-1, 1]) for (const [r, x, y, colour] of [[0.23, 0.26, 0.62, '#fffaf0'], [0.16, 0.21, 0.32, '#ffd6ea'], [0.1, 0.3, 0.66, '#8fdcf5']] as const) parts.push(paint(ball(r, [0, 0, 0], [1, 1.2, 0.12], 14).rotateY(s * 0.42).translate(s * x, BODY_AT + y, -0.2 - x * 0.2 - (r < 0.12 ? 0.03 : 0)), colour))
@@ -265,10 +371,38 @@ export function worn(which: number): Shape {
 
 // --- what the gates leave ------------------------------------------------------
 
-const blot = (r: number, colour: string, shine = SATIN): Shape => join([paint(ball(r, [0, 0, 0], [1, 1, 0.34], 12), colour, shine), ...[0.4, 1.7, 2.9, 4.4].map((a, i) => paint(ball(r * (0.42 - i * 0.05), [Math.cos(a) * r * 0.95, Math.sin(a) * r * 0.95, -r * 0.05], [1, 1, 0.4], 8), colour, shine)), paint(rod([0, -r * 0.6, 0.01], [0, -r * 1.7, 0], r * 0.2, r * 0.26, 7), colour, shine)])
+const blot = (r: number, colour: string, shine = SATIN): Shape => join([paint(ball(r, [0, 0, 0], [1, 1, 0.34], 10), colour, shine), ...[0.4, 1.7, 2.9, 4.4].map((a, i) => paint(ball(r * (0.42 - i * 0.05), [Math.cos(a) * r * 0.95, Math.sin(a) * r * 0.95, -r * 0.05], [1, 1, 0.4], 7), colour, shine)), paint(rod([0, -r * 0.6, 0.01], [0, -r * 1.7, 0], r * 0.2, r * 0.26, 7), colour, shine)])
 
 export const mudHead = (): Shape => join([onHead(blot(0.17, C.mud), 0.75, 0.42), onHead(blot(0.13, C.mudDark), -0.72, -0.1), onHead(blot(0.2, C.mud), Math.PI - 0.4, 0.1, 0.03), onHead(blot(0.16, C.mudDark), Math.PI + 0.6, 0.35, 0.03), paint(ball(0.2, [0.12, HEAD_R + 0.02, -0.05], [1.4, 0.5, 1.2], 12), C.mud, SATIN)])
 export const mudBody = (): Shape => join([onBody(blot(0.085, C.mud), 0.5, 0.5, 0.03), onBody(blot(0.07, C.mudDark), -0.6, 0.36, 0.03), onBody(blot(0.11, C.mud), Math.PI + 0.3, 0.52, 0.03), onBody(blot(0.09, C.mudDark), Math.PI - 0.6, 0.34, 0.03), onBody(blot(0.07, C.mud), Math.PI - 0.5, 0.64, 0.03)])
+/** A butterfly painted round the eyes, and a star on each cheek. */
+export function facePaint(who: Who): Shape {
+  const parts: Shape[] = [], up = who === 'child' ? 0.2 : 0.3
+  for (const s of [-1, 1]) {
+    for (const [a, e, r, tall, colour] of [[0.62, up + 0.2, 0.17, 1.15, '#ff4fa0'], [0.66, up + 0.19, 0.115, 1.1, '#ffd23f'], [0.78, up - 0.14, 0.12, 0.9, '#35b5e8'], [0.8, up - 0.14, 0.07, 0.9, '#fff6e2']] as const) parts.push(onHead(paint(ball(r, [0, 0, 0], [1, tall, 0.12], 12), colour, SATIN), s * a, e, r < 0.13 && r !== 0.12 ? -0.002 : -0.012))
+    parts.push(onHead(paint(star(0.075, 0.03), '#ffd23f'), s * 0.72, -0.36, 0.006), onHead(paint(ball(0.02, [0, 0, 0], [1, 1, 0.5], 6), '#ff4fa0'), s * 0.14, up + 0.4, 0.006))
+  }
+  return join(parts)
+}
+/** What is left of a cream pie: cream over the forehead and round the face, the crust on top, a cherry. */
+export const pieHead = (): Shape => join([
+  ...[[0.05, 0.92, 0.2], [0.6, 0.72, 0.17], [-0.55, 0.75, 0.18], [1.05, 0.2, 0.17], [-1.05, 0.12, 0.18], [0.95, -0.3, 0.15], [-0.85, -0.42, 0.14], [2.4, 0.35, 0.2], [-2.3, 0.3, 0.18], [3.1, 0.1, 0.19]].map(([a, e, r], i) => onHead(paint(ball(r, [0, 0, 0], [1.1, 0.95, 0.42], 9), i % 3 ? C.whip : C.custard, SATIN), a, e, 0.01)),
+  onHead(paint(rod([0, 0, 0], [0, -0.2, 0.02], 0.05, 0.04, 8), C.whip, SATIN), 1, -0.38, 0.03), onHead(paint(rod([0, 0, 0], [0, -0.15, 0.02], 0.045, 0.038, 8), C.whip, SATIN), -0.9, -0.5, 0.03),
+  join([paint(new THREE.CylinderGeometry(0.33, 0.25, 0.09, 20), C.wafer, SATIN), ...Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * Math.PI * 2; return paint(ball(0.06, [Math.cos(a) * 0.32, 0.045, Math.sin(a) * 0.32], [1, 0.8, 1], 8), '#e9b565', SATIN) }), paint(ball(0.25, [0, 0.05, 0], [1, 0.45, 1], 12), C.whip, SATIN), paint(ball(0.085, [0.03, 0.2, 0], [1, 1, 1], 9), '#d81e3a')]).rotateZ(-0.24).rotateX(-0.16).translate(0.1, HEAD_R + 0.1, -0.06),
+])
+export const pieBody = (): Shape => join([onBody(blot(0.085, C.whip), 0.5, 0.5, 0.03), onBody(blot(0.07, C.custard), -0.6, 0.36, 0.03), onBody(blot(0.11, C.whip), Math.PI + 0.3, 0.52, 0.03), onBody(blot(0.09, C.custard), Math.PI - 0.6, 0.34, 0.03), onBody(blot(0.07, C.whip), Math.PI - 0.5, 0.64, 0.03)])
+/** Two stars on springs, and a sash with a star before and behind. */
+export const starHead = (): Shape => join([paint(ring(HEAD_R + 0.07, 0.034, 26, 7, Math.PI).translate(0, 0.02, 0.03), C.gold, METAL), ...[-1, 1].flatMap((s) => [paint(pipe(Array.from({ length: 13 }, (_, i): At => [s * (0.24 + i * 0.012) + Math.cos(i * 1.6) * 0.028, 0.48 + i * 0.026, 0.03 + Math.sin(i * 1.6) * 0.028]), 0.014, 40, 5), C.steel, METAL), paint(star(0.2, 0.07).rotateZ(-s * 0.18), C.gold).translate(s * 0.42, 0.95, 0.03)])])
+export function starBody(): Shape {
+  const round = Array.from({ length: 16 }, (_, i): At => { const a = (i / 16) * Math.PI * 2, h = 0.5 + 0.17 * Math.sin(a), r = torsoAt(h) + 0.024; return [Math.sin(a) * r, BODY_AT + h, Math.cos(a) * (r * DEEP + 0.008)] })
+  return join([paint(pipe(round, 0.034, 48, 6, true), '#2f6fd6', SATIN), onBody(paint(star(0.12, 0.04), C.gold), 0, 0.5, 0.068), onBody(paint(star(0.13, 0.04), C.gold), Math.PI, 0.5, 0.068)])
+}
+/** An ice cream upside down on the head: the scoop has run, and the cone stands up like a hat. */
+export const iceHead = (): Shape => join([
+  join([paint(cone(0.02, 0.2, 0.5, 14).translate(0, 0.4, 0), (_, y, z) => (Math.floor(y * 13 + z * 5) % 2 ? C.wafer : '#c98838'), SATIN), paint(ring(0.2, 0.035, 18, 6).rotateX(Math.PI / 2).translate(0, 0.16, 0), '#c98838', SATIN), paint(ball(0.27, [0, 0.03, 0], [1.05, 0.68, 1.05], 16), C.pink, SATIN)]).rotateZ(-0.2).rotateX(-0.06).translate(0.08, HEAD_R + 0.05, 0),
+  ...[[0.3, 0.86, 0.3], [-0.75, 0.86, 0.22], [1.35, 0.82, 0.4], [2.5, 0.86, 0.36], [3.6, 0.84, 0.44], [-1.7, 0.84, 0.3]].flatMap(([a, e, long], i) => { const r = HEAD_R + 0.05, colour = i % 2 ? C.mint : C.pink, from: At = [Math.sin(a) * Math.cos(e) * r, Math.sin(e) * r, Math.cos(a) * Math.cos(e) * r], low = e - long * 1.6, to: At = [Math.sin(a) * Math.cos(low) * r, Math.sin(low) * r, Math.cos(a) * Math.cos(low) * r], half = (e + low) / 2, mid: At = [Math.sin(a) * Math.cos(half) * r, Math.sin(half) * r, Math.cos(a) * Math.cos(half) * r]; return [paint(pipe([from, mid, to], 0.055, 10, 7), colour, SATIN), paint(ball(0.068, to, [1, 1.1, 1], 9), colour, SATIN)] }),
+])
+export const iceBody = (): Shape => join([onBody(blot(0.12, C.pink), 0.05, 0.54, 0.03), onBody(blot(0.075, C.mint), 0.6, 0.4, 0.035), onBody(blot(0.07, C.mint), -0.5, 0.6, 0.03), onBody(blot(0.12, C.pink), Math.PI + 0.1, 0.56, 0.03), onBody(blot(0.085, C.mint), Math.PI - 0.6, 0.38, 0.035)])
 export const sauceBody = (): Shape => join([onBody(blot(0.12, C.sauce, ENAMEL), 0.05, 0.54, 0.03), onBody(blot(0.075, C.mustard, ENAMEL), 0.6, 0.4, 0.035), onBody(blot(0.07, C.mustard, ENAMEL), -0.5, 0.6, 0.03), onBody(blot(0.12, C.sauce, ENAMEL), Math.PI + 0.1, 0.56, 0.03), onBody(blot(0.085, C.mustard, ENAMEL), Math.PI - 0.6, 0.38, 0.035)])
 /** A noodle over one ear and a meatball. */
 export const sauceHead = (): Shape => join([
@@ -279,8 +413,15 @@ export function crown(): Shape {
   for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2, x = Math.sin(a) * 0.38, z = Math.cos(a) * 0.38 - 0.02; parts.push(paint(cone(0.015, 0.1, 0.26, 6).translate(x, 0.58, z), C.gold, METAL), paint(ball(0.06, [x, 0.74, z], [1, 1, 1], 8), i % 2 ? C.ruby : '#35c5e8')) }
   return join(parts)
 }
-export const beads = (): Shape => join(Array.from({ length: 16 }, (_, i) => { const a = (i / 16) * Math.PI * 2, low = 0.5 + 0.5 * Math.cos(a), h = 0.71 - low * 0.17, r = torsoAt(h) + 0.035; return paint(ball(0.052, [Math.sin(a) * r, BODY_AT + h, Math.cos(a) * (r * DEEP + 0.03)], [1, 1, 1], 10), ['#ff3f6d', '#ffcc3d', '#35c5e8', '#fffaf0'][i % 4]) }))
+export const beads = (): Shape => join(Array.from({ length: 16 }, (_, i) => { const a = (i / 16) * Math.PI * 2, low = 0.5 + 0.5 * Math.cos(a), h = 0.71 - low * 0.17, r = torsoAt(h) + 0.035; return paint(ball(0.052, [Math.sin(a) * r, BODY_AT + h, Math.cos(a) * (r * DEEP + 0.03)], [1, 1, 1], 8), ['#ff3f6d', '#ffcc3d', '#35c5e8', '#fffaf0'][i % 4]) }))
 export const bubbles = (): Shape => join([[0.72, 0.1, 0.13], [2.5, 0.34, 0.1], [3.9, -0.05, 0.15], [5.2, 0.42, 0.11], [1.7, 0.5, 0.08]].map(([a, y, r]) => paint(ball(r, [Math.sin(a) * 0.74, y, Math.cos(a) * 0.74], [1, 1, 1], 12), '#c4f0ff')))
+
+/** What hangs in a gate and what it leaves on a runner, by name. */
+export const HAIR_DONE = { coil, blooms, nest, goo }
+export const PUT_ON = { gown, suit, sack, bag }
+export const DOWN_THE_FRONT = { jewels: [crown, beads], stars: [starHead, starBody], sauce: [sauceHead, sauceBody], ice: [iceHead, iceBody] } as const
+/** Which things to wear go on the head and not on the body. */
+export const ON_HEAD: readonly number[] = [0, 5]
 
 // --- limbs --------------------------------------------------------------------
 

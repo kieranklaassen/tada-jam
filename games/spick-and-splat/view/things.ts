@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { BAR } from '../course'
 import type { GateKind } from '../gates'
-import { BELL, C, ENAMEL, FELT, METAL, RAINBOW, SATIN, ball, bellAt, cone, join, paint, pipe, ring, rod, slab, turned, type Shape } from './look'
+import { BELL, C, ENAMEL, FELT, METAL, RAINBOW, SATIN, ball, bellAt, cone, join, paint, pipe, ring, rod, slab, star, turned, type Shape } from './look'
 import * as parts from './parts'
 
 // Everything that is not a runner: the bars, the gates and what hangs over
@@ -56,8 +56,28 @@ export function cog(): Shape {
 
 const wig = (): Shape => paint(ball(0.44, [0, 0, 0], [1, 0.95, 0.95], 16), '#ffe1c2', SATIN)
 /** The thing itself, large, on top of its gate: about one and a quarter across, its middle at 0. */
-export function sign(kind: GateKind): Shape {
+export function sign(kind: GateKind, clod = 'mud'): Shape {
+  // What lies in the spoon of the sling.
+  const what = clod === 'pie' ? C.whip : C.mud
   switch (kind) {
+    case 'paint': return join([
+      // A box of face paints with its brush.
+      paint(new THREE.CylinderGeometry(0.62, 0.62, 0.12, 26).scale(1, 1, 0.8).rotateX(Math.PI / 2).translate(0, -0.05, 0), '#fff6e2', SATIN), ...['#ff4fa0', '#ffd23f', '#35b5e8', '#52b848', '#8f5fd0'].map((colour, i) => { const a = 0.5 + i * 0.95; return paint(ball(0.15, [Math.cos(a) * 0.38, -0.05 + Math.sin(a) * 0.29, 0.07], [1, 1, 0.5], 12), colour) }),
+      paint(rod([0.52, -0.5, 0.2], [-0.12, 0.42, 0.2], 0.045, 0.06), '#e63a34'), paint(rod([-0.12, 0.42, 0.2], [-0.2, 0.54, 0.2], 0.07, 0.075), C.steel, METAL), paint(ball(0.1, [-0.24, 0.6, 0.2], [0.8, 1.5, 0.8], 10), '#ff4fa0', SATIN),
+    ])
+    case 'pie': return join([
+      paint(new THREE.CylinderGeometry(0.62, 0.44, 0.26, 24), C.wafer, SATIN), ...Array.from({ length: 14 }, (_, i) => { const a = (i / 14) * Math.PI * 2; return paint(ball(0.115, [Math.cos(a) * 0.6, 0.12, Math.sin(a) * 0.6], [1, 0.75, 1], 8), '#e9b565', SATIN) }), paint(ball(0.52, [0, 0.13, 0], [1, 0.42, 1], 18), C.whip, SATIN),
+      ...[0, 1, 2, 3, 4].map((i) => { const a = i * 1.257; return paint(ball(0.16, [Math.cos(a) * 0.3, 0.3, Math.sin(a) * 0.3], [1, 0.9, 1], 10), i % 2 ? C.custard : C.whip, SATIN) }), paint(ball(0.15, [0, 0.47, 0], [1, 1, 1], 14), '#d81e3a'), paint(rod([0, 0.55, 0], [0.09, 0.76, 0], 0.018), '#3f9e4d'),
+    ]).rotateX(0.62)
+    case 'suit': return join([parts.suit(), ...[-1, 1].map((s) => paint(rod([s * 0.2, parts.SHOULDER.y, 0], [s * 0.45, parts.SHOULDER.y - 0.36, 0], 0.075, 0.055, 12), C.night, ENAMEL))]).translate(0, -0.93, 0).scale(1.12, 1.12, 1.12)
+    case 'bag': return parts.bag().translate(0, -0.95, 0).scale(1.2, 1.2, 1.2)
+    case 'blooms': return join([wig(), parts.blooms('#6b3a22')]).scale(0.95, 0.95, 0.95).translate(0, -0.42, 0)
+    case 'goo': return join([wig(), parts.goo('#8a4a2a')]).scale(1.05, 1.05, 1.05).translate(0, -0.3, 0)
+    case 'stars': return join([paint(star(0.62, 0.16), C.gold), paint(star(0.34, 0.2), '#fff6e2'), ...[[-0.62, 0.5, 0.2], [0.66, 0.36, 0.17], [0.52, -0.52, 0.14]].map(([x, y, r]) => paint(star(r, 0.12), '#2f6fd6').translate(x, y, 0)), paint(pipe([[-0.62, 0.45, -0.06], [0, 0.18, -0.1], [0.66, 0.32, -0.06]], 0.035, 14, 6), C.steel, METAL)])
+    case 'ice': return join([
+      paint(cone(0.03, 0.3, 0.78, 16).rotateX(Math.PI).translate(0, -0.33, 0), (x, y) => (Math.floor(y * 9 + x * 7) % 2 ? C.wafer : '#c98838'), SATIN), paint(ring(0.3, 0.05, 20, 7).rotateX(Math.PI / 2).translate(0, 0.05, 0), '#c98838', SATIN), paint(ball(0.36, [-0.17, 0.27, 0], [1, 0.95, 1], 16), C.pink, SATIN), paint(ball(0.34, [0.2, 0.3, 0.02], [1, 0.95, 1], 16), C.mint, SATIN), paint(ball(0.3, [0, 0.62, 0], [1, 0.95, 1], 16), C.whip, SATIN), paint(ball(0.1, [0, 0.93, 0], [1, 1, 1], 12), '#d81e3a'),
+      ...[[-0.34, 0.02, 0.22, C.pink], [0.3, 0, 0.3, C.mint], [-0.08, 0.02, 0.36, C.pink]].map(([x, y, z, colour]) => paint(ball(0.08, [x as number, y as number, (z as number)], [1, 1.9, 0.8], 9), colour as string, SATIN)),
+    ]).rotateZ(-0.2)
     case 'shower': return join([
       paint(cone(0.16, 0.62, 0.36, 20).translate(0, 0.05, 0), C.steel, METAL), paint(new THREE.CylinderGeometry(0.62, 0.6, 0.1, 20).translate(0, -0.17, 0), '#eef7fb'), paint(pipe([[0, 0.2, 0], [0, 0.52, 0], [0.18, 0.68, 0], [0.46, 0.6, 0]], 0.1, 16, 8), C.steel, METAL),
       ...[-0.4, -0.13, 0.14, 0.4].flatMap((x, i) => [0, 1].map((k) => paint(ball(0.075, [x + k * 0.1, -0.36 - k * 0.24 - (i % 2) * 0.08, 0.1 - k * 0.1], [1, 1.7, 1], 8), '#2f9fe0'))),
@@ -70,12 +90,12 @@ export function sign(kind: GateKind): Shape {
     case 'sack': return parts.sack().translate(0, -0.83, 0).scale(1.2, 1.2, 1.2)
     case 'coil': return join([wig(), parts.coil('#e0389a')]).scale(0.86, 0.86, 0.86).translate(0, -0.32, 0)
     case 'nest': return join([wig(), parts.nest('#5b4030')]).scale(1.1, 1.1, 1.1).translate(0, -0.38, 0)
-    case 'jewels': return join([parts.crown().translate(0, -0.4, 0).scale(1.55, 1.45, 1.55), ...Array.from({ length: 13 }, (_, i) => { const a = -0.1 - (i / 12) * (Math.PI - 0.2); return paint(ball(0.12, [Math.cos(a) * 0.64, 0.1 + Math.sin(a) * 0.62, 0.3], [1, 1, 1], 10), ['#ff3f6d', '#ffcc3d', '#35c5e8', '#fffaf0'][i % 4]) })])
+    case 'jewels': return join([parts.crown().translate(0, -0.4, 0).scale(1.55, 1.45, 1.55), ...Array.from({ length: 13 }, (_, i) => { const a = -0.1 - (i / 12) * (Math.PI - 0.2); return paint(ball(0.12, [Math.cos(a) * 0.64, 0.1 + Math.sin(a) * 0.62, 0.3], [1, 1, 1], 8), ['#ff3f6d', '#ffcc3d', '#35c5e8', '#fffaf0'][i % 4]) })])
     case 'sauce': return join([['#e2321f', -0.32, 0.5], ['#ffc52b', 0.32, -0.5]].flatMap(([colour, x, turn]) => {
       const bottle = join([paint(new THREE.CylinderGeometry(0.27, 0.29, 0.62, 16), colour as string), paint(cone(0.09, 0.27, 0.2, 16).translate(0, 0.41, 0), colour as string), paint(cone(0.02, 0.09, 0.26, 10).translate(0, 0.62, 0), C.cream)]).rotateZ(Math.PI - (turn as number)).translate(x as number * 1.1, 0.2, 0)
       return [bottle, paint(ball(0.2, [(x as number) * 0.55, -0.55, 0], [1.2, 0.8, 1], 12), colour as string), paint(ball(0.1, [(x as number) * 0.3, -0.32, 0.05], [1, 1.5, 1], 8), colour as string)]
     }))
-    case 'sling': return join([paint(rod([-0.7, -0.42, 0], [0.42, 0.34, 0], 0.075), C.wood, SATIN), paint(ball(0.36, [0.6, 0.44, 0], [1.1, 0.5, 1], 14).rotateZ(0.1), C.wood, SATIN), paint(ball(0.29, [0.56, 0.62, 0], [1.05, 0.95, 1], 14), C.mud, SATIN), paint(new THREE.CylinderGeometry(0.17, 0.17, 0.3, 14).rotateX(Math.PI / 2).translate(-0.1, -0.1, 0), '#e63a34'), paint(ball(0.1, [0.98, 0.98, 0], [1, 1, 1], 8), C.mud, SATIN), paint(ball(0.07, [1.16, 1.14, 0], [1, 1, 1], 8), C.mud, SATIN)]).translate(-0.1, -0.1, 0)
+    case 'sling': return join([paint(rod([-0.7, -0.42, 0], [0.42, 0.34, 0], 0.075), C.wood, SATIN), paint(ball(0.36, [0.6, 0.44, 0], [1.1, 0.5, 1], 14).rotateZ(0.1), C.wood, SATIN), paint(ball(0.29, [0.56, 0.62, 0], [1.05, 0.95, 1], 14), what, SATIN), paint(new THREE.CylinderGeometry(0.17, 0.17, 0.3, 14).rotateX(Math.PI / 2).translate(-0.1, -0.1, 0), '#e63a34'), paint(ball(0.1, [0.98, 0.98, 0], [1, 1, 1], 8), what, SATIN), paint(ball(0.07, [1.16, 1.14, 0], [1, 1, 1], 8), what, SATIN)]).translate(-0.1, -0.1, 0)
   }
 }
 

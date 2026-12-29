@@ -9,7 +9,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 export const RAINBOW = ['#e63a34', '#f58220', '#fbc81f', '#52b848', '#1fa6b8', '#2f6fd6', '#7a4bc0', '#e2559a'] as const
 export const C = {
   steel: '#dfe6ea', brass: '#f3b43a', brassDark: '#c07f1e', wood: '#e9c98f', woodDark: '#c99d5c', felt: '#3f8f5b', feltDark: '#2f7450', feltPale: '#79b97a', cream: '#fff6e2', white: '#ffffff', black: '#2a2330', cheek: '#ff8f8f', mouth: '#8f2338', tongue: '#ff7d8c',
-  mud: '#7a4a24', mudDark: '#5a3318', water: '#8fdcf5', foam: '#f4fdff', sauce: '#e2321f', mustard: '#ffc52b', noodle: '#ffe9a6', gown: '#ff9fc6', gownPale: '#ffe1ee', gold: '#ffcc3d', sack: '#b9935a', sackDark: '#8f6c3b', patch: '#6d86a8', string: '#f1e3bd', bird: '#3ea7e0', beak: '#ff9a2e', twig: '#8a5a30', pearl: '#fffaf0', ruby: '#ff3f6d', mint: '#4fd0b4', go: '#38b75a', goDark: '#1f8a44', stop: '#e0342c', stopDark: '#a81f1f',
+  mud: '#7a4a24', mudDark: '#5a3318', water: '#8fdcf5', foam: '#f4fdff', sauce: '#e2321f', custard: '#fff1c9', whip: '#fffdf4', goo: '#7ed321', gooDark: '#4fa310', night: '#2b3a8c', nightPale: '#4d62c9', bin: '#3d5a52', pink: '#ff8fb8', wafer: '#dfa050', mustard: '#ffc52b', noodle: '#ffe9a6', gown: '#ff9fc6', gownPale: '#ffe1ee', gold: '#ffcc3d', sack: '#b9935a', sackDark: '#8f6c3b', patch: '#6d86a8', string: '#f1e3bd', bird: '#3ea7e0', beak: '#ff9a2e', twig: '#8a5a30', pearl: '#fffaf0', ruby: '#ff3f6d', mint: '#4fd0b4', go: '#38b75a', goDark: '#1f8a44', stop: '#e0342c', stopDark: '#a81f1f',
 } as const
 export const SKY_TOP = '#5ab7ea', SKY_LOW = '#ffeccb'
 
@@ -137,6 +137,13 @@ export function rod(from: At, to: At, r: number, r2 = r, sides = 8): Shape {
 }
 /** A soft pipe through some places. */
 export const pipe = (through: readonly At[], r: number, steps = 20, sides = 7, closed = false): Shape => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(through.map((p) => new THREE.Vector3(...p)), closed), steps, r, sides, closed)
+/** A five-pointed star that faces +z, with its middle at 0. */
+export function star(r: number, thick: number): Shape {
+  const s = new THREE.Shape()
+  for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2, far = i % 2 ? r * 0.48 : r; if (i === 0) s.moveTo(0, far); else s.lineTo(Math.sin(a) * far, Math.cos(a) * far) }
+  s.closePath()
+  return new THREE.ExtrudeGeometry(s, { depth: thick, bevelEnabled: false, curveSegments: 1 }).translate(0, 0, -thick / 2)
+}
 /** A slab with its edges taken off, low in triangles. */
 export function slab(w: number, h: number, d: number, bevel: number): Shape {
   const s = new THREE.Shape(), x = w / 2 - bevel, y = d / 2 - bevel, r = bevel

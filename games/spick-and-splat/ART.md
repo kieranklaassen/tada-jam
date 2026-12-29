@@ -38,14 +38,24 @@ Running on the bars. The runner's feet are beaters. Every footfall strikes the b
 | **Hair in a mess** (red) | a crackle and a pop | hair on end like a nest, with a small bird sitting in it | the bird pecks his nose, a toot |
 | **Jewels** (green) | a cascade of small bells | a crown and a string of big beads that click | his eyes go round, one ting per bead |
 | **Sauce** (red) | a wet splurt and a plop | red and yellow sauce down the front and back, a noodle over one ear | tastes it, and his moustache shoots straight up: a spluttering raspberry |
-| **Sling** (blue) | the beam knocks, a whistle slides up and down, and a clod of mud flies over to the other run | nothing on whoever ran through it; on the other, a mud splat if it is hit, or a puddle on the bars with a dull plop if it is not | nothing of its own: he finds the mud on whoever was hit, as in the Mud row |
+| **Face paint** (green) | a brush tickles from side to side | petals round the eyes, dots and small stars on the cheeks | sees himself in the shine and curls his moustache |
+| **Cream pie** (red) | a flat smack, and cream flies up | dollops of cream all round the face, and the pie on top with its cherry | pinches his nose, as at mud |
+| **Fine suit** (green) | a swish of cloth and a small fanfare | a dark blue tailcoat with gold lace and shoulder pieces | bows, as to a gown |
+| **Rubbish bag** (red) | thin plastic crackles, a tin clatters | a bag knotted round the neck, with a banana and a tin stuck to it | his moustache drops, as at a sack |
+| **Flowers in the hair** (green) | small pops, one for each flower | a heap of six big flowers | stretches up to see the top |
+| **Slime** (red) | a long wet stretch that lets go | green drips all round the head, three points, and two eyes that somebody left in it | a toot, as at a nest |
+| **Stars** (green) | two springs boing, then two high notes | two stars on springs, and a sash with a star before and behind | his eyes go round, as at jewels |
+| **Ice cream** (red) | a cold splat and a drip | the cone upside down on the head, two colours down the front | tastes it, as sauce |
+| **Sling** (blue) | the beam knocks, a whistle slides up and down, and a clod of mud, or of cream where the round has pies, flies over to the other run | nothing on whoever ran through it; on the other, a splat if it is hit, or a puddle on the bars with a dull plop if it is not | nothing of its own: he finds the mud on whoever was hit, as in the Mud row |
 | **Nothing there** | | as it was dressed at the start | hums and passes on |
 
-At the start, the things to change: face (five colours, a pop of the cheek), hair (pigtails, a cloud of curls, a crest, a plait: a springy boing, each at its own pitch), clothes (dots, stripes, petals, a coat with buttons: a flap of cloth, each at its own pitch), something to wear (round glasses, a bow, a scarf, a pair of wings: a click, a flump, a whisk, a flutter). Each combines with each, and all of them with all eight marks: wings stick out of a rag sack, glasses get sauce on them.
+**A round has eight of these sixteen.** For each of the four places the seed deals one fine thing out of two and one foul thing out of two, so there are 256 sets, and two rounds in a row rarely look alike. What is slung, the puddles, and what sticks to the judge take the colours of the round. The owner asked for this after playing: more choice, more things, more variation. Within a round it is still only eight things, so a child reads a gate at a glance, and each of a pair does the same for the judge. One difference is worth knowing: a shower also takes off what was spilt down the front, and paint does not.
+
+At the start, the things to change: face (five colours, a pop of the cheek), hair (pigtails, a cloud of curls, a crest, a plait, two buns, long and loose with a band: a springy boing, each at its own pitch), clothes (dots, stripes, petals, a coat with buttons, dungarees, a green hoodie with a star: a flap of cloth, each at its own pitch), something to wear (round glasses, a bow, a scarf, a pair of wings, a hero's cape, headphones: a click, a flump, a whisk, a flutter, a billow, two thumps). Each combines with each, and all of them with all sixteen things: wings stick out of a rag sack, glasses get sauce on them.
 
 The wrong use works and is the better joke: every red gate on purpose gives a runner with a bird in its hair, a noodle over its ear and a sack full of dust, who shakes itself over the judge at the end.
 
-**On day 15** the child reads two rows at once: sauce just before a shower costs nothing, jewels just before sauce are gone. It listens for the swap that rings, which is the last, and swerves on it. It takes the sling only when the other one has a clean face to lose. It knows that the parrot goes where the child goes, unless she sees that it is a mess, and that the cat keeps dry whenever that costs her nothing. And it plays somebody in the same room, who knows all of this too.
+**On day 15** the child reads two rows at once: sauce just before a shower costs nothing, jewels just before sauce are gone. It looks at the two foul gates of a row and takes the mess that a gate further on can mend, or the one on a place that is a mess already. It listens for the swap that rings, which is the last, and swerves on it. It takes the sling only when the other one has a clean face to lose. It knows that the parrot goes where the child goes, unless she sees that it is a mess, and that the cat keeps dry whenever that costs her nothing. And it plays somebody in the same room, who knows all of this too.
 
 ## The representation
 
@@ -56,7 +66,7 @@ None. There is no learning goal and no school idea.
 - **Swap.** Nothing to swap: what a gate does to a character is the whole content.
 - **Attention.** The next row, what the runner already has on, what the other has on, and what is in the air.
 - **Fun.** The swerve, which is the toy, and doing it to somebody.
-- **Guess.** Partly. Measured over sixty dealt rounds against each animal: a child who steers at random, and gets out of no mud's way, loses 52 rounds in 100 to the pig, 73 to the parrot and 83 to the cat. One who plays well but not perfectly (nine right in ten where the gates stand still, two in three where they turn, every other clod dodged; a guess at a child, not a measurement) loses 34, 56 and 75 and wins 42, 18 and 8. One who always takes the better gate and dodges everything wins 85, 55 and 38, shares the rest and loses none. So such a child is beaten only by their own mistake.
+- **Guess.** Partly. Measured over sixty dealt rounds against each animal: a child who steers at random, and gets out of no mud's way, loses 52 rounds in 100 to the pig, 80 to the parrot and 87 to the cat. One who plays well but not perfectly (nine right in ten where the gates stand still, two in three where they turn, every other clod dodged; a guess at a child, not a measurement) loses 33, 53 and 69 and wins 44, 21 and 13. One who always takes the better gate and dodges everything wins 83, 48 and 37 and loses 2, 0 and 10. So playing every gate right is not always enough against the cat: in a row of two foul gates the cheaper one now can be the dearer one later, and whoever looks a row ahead does better.
 
 ## The error as a consequence
 
@@ -64,14 +74,15 @@ A foul gate does what its thing does to the runner, at once, where it can be see
 
 ## The designed order, and what is stored
 
-A round is nine rows, and each asks one kind of question, in this order: plain, plain, sling, turning, two fine ones, turning, sling, turning, sling. The last clod comes down just before the stands, so nobody has won before the end.
+A round is nine rows, and each asks one kind of question. There are four orders (`ROUNDS` in `gates.ts`), and the seed deals one. Each starts with something easy, has its first sling by the fourth row, turning gates from the second row on at the earliest, and ends turning, sling. The last clod comes down just before the stands, so nobody has won before the end.
 
 - **Plain.** Something fine or something foul.
 - **Two.** Two fine things for two spots. Which one is still missing?
+- **Woe.** Two foul things for two spots. Which one costs me least?
 - **Sling.** Something fine for me, or mud for you? The clod comes down where the other one was, a second later, and a ring on the bars shows where. Whoever moves is not hit.
 - **Turning.** A fine and a foul gate on one axle that swap places every three bars, three times or four as the seed deals, the last time half a second before the runners are there. So where they hung when first seen does not say where they will be.
 
-Which things hang there and on which side is dealt from the seed, so a round can be read and not learnt by heart. Both runners always have the same gates over them. The pace goes up from the first row to the last by about a third.
+Which things hang there, on which side, and in which of the four orders is dealt from the seed, so a round can be read and not learnt by heart. Both runners always have the same gates over them. The pace goes up from the first row to the last by about a third.
 
 Against the iPad the pig comes first, then the parrot, then the cat. When the child wins, the next one comes; whoever beat the child stays for another go. A touch on the animal at the start changes who it is, at any time, so nothing is locked.
 
@@ -84,7 +95,7 @@ A choice is saved when it is made, a gate when it is passed, the outcome when th
 ## The characters and their fixed tastes
 
 - **A child's runner.** It wants to be off: it jogs on the spot and looks from the trays to the bell. It turns its head right round to show its face after each gate: chin up in a gown, cross-eyed at a noodle, shut tight in mud. A ring in its own colour, orange or blue, runs along under it.
-- **The pig.** Loves a puddle more than the wreath, and slinging most of all. Dodges about half. Sturdy, rolls a little from side to side.
+- **The pig.** Loves a puddle or a pie more than the wreath, and slinging most of all. Dodges about half. Sturdy, rolls a little from side to side.
 - **The parrot.** Goes where the child goes, unless she sees that it is a mess, and wears what the child wears. Dodges three in four. Hops with both feet, her head jerking.
 - **The cat.** Wants to be admired and misses very little, but hates water: beside a shower she takes whatever will not dirty her, another fine thing or the sling, and gets wet only when the other gate would spoil her. Dodges nearly everything. Runs on tiptoe, tail up.
 - **The judge.** A great old brass bell with a moustache, brows and a reading glass. Wants things spotless. Likes a shine, a gown, tall hair and beads; dislikes mud, sacks, birds and sauce. He stands tall at the end of the track, and his wreath hangs from a cord between two posts.

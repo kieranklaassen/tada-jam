@@ -10,7 +10,9 @@ const SLOT = 'tada-jam:slot:spick-and-splat'
 type Marks = { hair: number; face: number; clothes: number; front: number }
 type Look = { face: number; hair: number; clothes: number; worn: number }
 const marks = (hair = 0, face = 0, clothes = 0, front = 0): Marks => ({ hair, face, clothes, front })
-const look = (n: number): Look => ({ face: n, hair: n, clothes: n, worn: n })
+const look = (n: number): Look => ({ face: n % 5, hair: n, clothes: n, worn: n })
+/** A round in which every thing on a gate is the second of its two. */
+const ALL_NEW = 49
 const END = 17 + 16 * 8 + 14
 
 async function open(d: Driver, over: Record<string, unknown>): Promise<void> {
@@ -20,7 +22,7 @@ async function open(d: Driver, over: Record<string, unknown>): Promise<void> {
 }
 const L: Frac = [0.32, 0.85], R: Frac = [0.68, 0.85]
 const dressed = (n: number, two: boolean) => async (d: Driver): Promise<void> => {
-  await open(d, { look: look(n), look2: look((n + 1) % 4), rival: n % 3, two })
+  await open(d, { look: look(n), look2: look((n + 1) % 6), rival: n % 3, two })
   await d.wait(900)
   for (const part of ['hair', 'face', 'clothes', 'worn']) { const at = await d.find(`^tray-me-${part}`); if (at) await d.tap(at); await d.wait(400) }
 }
@@ -72,7 +74,7 @@ const audit: GameAudit = {
     { a: '^bars-', b: '^bed', upTo: 0.35, reason: 'a struck bar dips into the felt it lies on' },
     { a: '^gates-', b: '^axles', upTo: 0.2, reason: 'the two gates of a turning pair hang on their axle' },
     { a: '^sign-', b: '^axles', upTo: 0.15, reason: 'what hangs on a turning gate brushes past the axle' },
-    { a: '^gates-|^sign-jewels', b: '-front-head', upTo: 1.1, reason: 'a crown comes down off its gate on to a head, past the top of that gate and of the one beside it' },
+    { a: '^gates-|^sign-(jewels|stars)', b: '-front-head', upTo: 1.1, reason: 'a crown or a band with stars comes down off its gate on to a head, past the top of that gate and of the one beside it' },
     { a: '^gates-|^sign-', b: '^(me|rival)>', upTo: 0.2, reason: 'an arm thrown out or a tall head brushes the gate it runs through' },
     { a: '^bars-', b: '-foot-', upTo: 0.2, reason: 'a struck bar springs back against the beater' },
     // The start and the end.
@@ -86,16 +88,16 @@ const audit: GameAudit = {
   ],
   moments: [
     { name: 'first-visit', run: async (d) => { await d.reload(); await d.reload({ [SLOT]: null }); await d.wait(27000) } },
-    ...[1, 2].map((n) => ({ name: `trying-on-${n}`, run: dressed(n, false) })),
+    ...[1, 2, 4].map((n) => ({ name: `trying-on-${n}`, run: dressed(n, false) })),
     ...[0, 2].map((n) => ({ name: `two-trying-on-${n}`, run: dressed(n, true) })),
     { name: 'run-start', run: async (d) => { await open(d, { look: look(1) }); const bell = await d.find('^start-bell'); if (bell) await d.tap(bell); await d.wait(4500) } },
     { name: 'run-pig-left', run: run(12, L, { look: look(1) }) },
-    { name: 'run-parrot-right', run: run(12, R, { look: look(2), rival: 1 }) },
+    { name: 'run-parrot-right', run: run(12, R, { look: look(5), rival: 1, seed: ALL_NEW }) },
     { name: 'run-cat-late', run: run(76, L, { look: look(3), rival: 2, seed: 77 }) },
-    { name: 'run-two', run: run(40, R, { look: look(0), look2: look(1), two: true, seed: 5 }) },
-    { name: 'won-over-the-pig', run: judged(marks(1, 1, 1, 1), marks(-1, -1, -1, -1)) },
-    { name: 'lost-to-the-parrot', run: judged(marks(-1, -1, -1, -1), marks(1, 1, 1, 1), { rival: 1, look: look(1) }) },
-    { name: 'shared-with-the-cat', run: judged(marks(1, -1, 1, -1), marks(-1, 1, -1, 1), { rival: 2, look: look(2) }) },
+    { name: 'run-two', run: run(40, R, { look: look(4), look2: look(1), two: true, seed: 5 }) },
+    { name: 'won-over-the-pig', run: judged(marks(1, 1, 1, 1), marks(-1, -1, -1, -1), { seed: 2 }) },
+    { name: 'lost-to-the-parrot', run: judged(marks(-1, -1, -1, -1), marks(1, 1, 1, 1), { rival: 1, look: look(4), seed: ALL_NEW }) },
+    { name: 'shared-with-the-cat', run: judged(marks(1, -1, 1, -1), marks(-1, 1, -1, 1), { rival: 2, look: look(5), seed: ALL_NEW }) },
     { name: 'two-judged-plain', run: judged(marks(0, 0, 1, 0), marks(0, 0, 0, 0), { two: true, look: look(3), look2: look(2) }) },
   ],
 }
