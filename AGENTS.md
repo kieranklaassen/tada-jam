@@ -88,7 +88,7 @@ These come from the Pebble Table plan (`docs/plans/`) and are proposed upstream 
 
 ## The Waldorf app (`apps/waldorf/`)
 
-`apps/waldorf/` is a second build of the jam that holds only the Waldorf games, for the iPad app Abgeeckt (`ios/`, scheme `Waldorf`). It runs the games as they are in the jam's own `JamShell`; a game knows nothing of it.
+`apps/waldorf/` is a second build of the jam that holds only the Waldorf games, for the iPad app Abgeappt (`ios/`, scheme `Waldorf`). It runs the games as they are in the jam's own `JamShell`; a game knows nothing of it.
 
 - **The list is `apps/waldorf/games.ts`**, one import and one picture a game. A game is on it when what is written down about its origin says Waldorf: the `basedOn` of the demo it grew from, or, for a game that never was a demo, a line in `NEVER_A_DEMO` in `games.test.ts`. The owner took Glow Pegs out again (`LEFT_OUT`). That test fails when a demo that says Waldorf has a game missing here.
 - **The first versions are in it too.** The owner asked for the old game beside each new one: `old.tsx` puts those demos and the lab's stage into the shape the shell runs, under the key `old-<demo>`. It is the one place outside `lab/` that imports from it, and it takes the demos in by name and as they are. On the wall they hang below the games, both in full rows (`columns` in `Home.tsx`).
