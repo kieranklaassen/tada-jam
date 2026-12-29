@@ -123,7 +123,8 @@ export class Play {
   private wiping: { t: number; then: () => void; done: boolean } | null = null
   private readonly rng: Rng
   private paced = 0
-  private pokes: number[] = []
+  /** How often the monster of each open closet was touched since the room was entered. */
+  pokes: number[] = []
   /** Hops of joy still to come, out in the garden. */
   private cheers = 0
   /** Where the goat goes next, decided and saved as soon as it is certain, and entered in the dark. */
@@ -133,6 +134,7 @@ export class Play {
     this.world = world
     this.rng = rng
     this.settle()
+    this.pokes = world.room.looks.map(() => 0)
     // A room found as it was left stands ready. Only a first visit shows anything by itself.
     if (!opened && world.place === 'room' && !world.shown) {
       world.shown = true
@@ -157,7 +159,6 @@ export class Play {
   private settle(): void {
     const w = this.world
     this.legs = []; this.aim = null; this.chase = null; this.cheers = 0
-    this.pokes = w.room.looks.map(() => 0)
     this.bumped = w.room.looks.map(() => Infinity)
     this.stirs = w.room.looks.map((_, i) => 1.4 + ((i * 0.618) % 1) * 2.6)
     const y = w.place === 'garden' ? GARDEN.y : this.layout.ledges[this.layout.ledges.length - 1].y
@@ -411,8 +412,6 @@ export class Play {
       this.decide((next) => { next.house = housesOutside(next)[aim.house]; next.place = 'room'; freshRoom(next, 0, this.rng) })
       return
     }
-    // Its monster was let out while the goat was on its way: nothing to butt.
-    if (this.world.status[aim.closet] === OPEN) return
     g.face = this.layout.places[aim.closet].x > g.x ? 1 : -1
     g.doing = 'aim'
     this.events.push({ type: 'scrape' })
@@ -454,6 +453,7 @@ export class Play {
   }
   private enterRoom(): void {
     this.settle()
+    this.pokes = this.world.room.looks.map(() => 0)
     this.arriving = 0
     // In a still room they all stir at once to begin with, all but one, so that nobody takes it for decoration.
     this.stirs = this.stirs.map(() => STIR.first)

@@ -94,7 +94,7 @@ export function standsOut(room: Room): number[] {
     for (const p of places) if (!same(looks[p.i], usual[p.turn])) out.push(p.i)
     return out
   }
-  if (room.asking === 'portrait') return [room.way]
+  if (room.asking === 'portrait') return same(looks[0], looks[1]) ? [] : [room.way]
   looks.forEach((a, i) => { if (!looks.some((b, j) => j !== i && same(a, b))) out.push(i) })
   return out
 }

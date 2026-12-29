@@ -11,13 +11,14 @@ import { heard, tuneOf, voiceOfEvent } from './voices'
 
 // A pen that takes every call and refuses a number that is not one.
 let depth = 0
+let rings: number[][] | null = null
 let calls: string[] | null = null
 function pen(): Ctx {
   const known: Record<string, unknown> = {
     save: () => { depth++ },
     restore: () => { if (--depth < 0) throw new Error('restored more than saved') },
     createLinearGradient: () => ({ addColorStop: color }), createRadialGradient: () => ({ addColorStop: color }), createPattern: () => ({}),
-    ellipse: (...a: number[]) => { if (a[2] < 0 || a[3] < 0) throw new Error('an oval turned inside out') },
+    ellipse: (...a: number[]) => { rings?.push(a); if (a[2] < 0 || a[3] < 0) throw new Error('an oval turned inside out') },
     arc: (...a: number[]) => { if (a[2] < 0) throw new Error('a circle turned inside out') },
   }
   const keep: Record<string, unknown> = { globalAlpha: 1 }
@@ -89,11 +90,36 @@ describe('the drawing', () => {
   })
 })
 
+describe('the dark ring and a resize', () => {
+  it('opens and closes without a jump, also around a goat that is off the stage', () => {
+    const p = at(0, 4, 2), v = view()
+    frames(p, v, 0.1)
+    p.press(middle(p, p.world.room.way ? 0 : 1))
+    let before = 0, dark = 0
+    for (let i = 0; i < 300; i++) {
+      p.advance(1 / 60); p.events.splice(0)
+      rings = []
+      v.draw(pen(), p, null)
+      const ring = rings[rings.length - 1] ?? null
+      if (p.dark > 0 && before === 0) { dark++; expect(ring![2]).toBeGreaterThan(0.97 * Math.hypot(Math.max(ring![0], 1180 - ring![0]), Math.max(ring![1], 820 - ring![1]))) }
+      before = p.dark
+      rings = null
+    }
+    expect(dark).toBeGreaterThan(0)
+  })
+  it('a resize in the middle of anything keeps it going', () => {
+    const p = at(0, 4, 2), v = view()
+    p.press(middle(p, p.world.room.way ? 0 : 1))
+    for (let i = 0; i < 40; i++) { frames(p, v, 0.3); v.sized(1 + (i % 3) * 0.2, i % 2 ? -100 : 0, 0, i % 2 ? 1380 : 1180, 820) }
+    expect(p.chase).toBeNull()
+  })
+})
+
 describe('motion', () => {
-  it('no two monsters walk, reach or are poked alike, and each comes to rest', () => {
+  it('no two monsters walk, reach or are poked alike', () => {
     const stamps = view().stamps
-    makeMonsters(stamps, 1, '', [0, 1, 2].map((kind) => ({ kind, coat: 0 })))
-    const seen = (kind: number, more: object) => { calls = []; drawMonster(pen(), stamps, '', kind, 0, { gait: 0, walking: false, look: [0, 0], open: 1, pupil: 1, poked: 0, heard: 0, reach: 0, time: 1, ...more }); const out = calls.filter((c) => /^(translate|rotate|scale)/.test(c)).join(); calls = null; return out }
+    makeMonsters(stamps, 1, [0, 1, 2].map((kind) => ({ kind, coat: 0 })))
+    const seen = (kind: number, more: object) => { calls = []; drawMonster(pen(), stamps, kind, 0, { gait: 0, walking: false, look: [0, 0], open: 1, pupil: 1, poked: 0, heard: 0, reach: 0, time: 1, ...more }); const out = calls.filter((c) => /^(translate|rotate|scale)/.test(c)).join(); calls = null; return out }
     for (const more of [{ walking: true, gait: 0.3 }, { poked: 1 }, {}]) expect(new Set([0, 1, 2].map((k) => seen(k, more))).size).toBe(3)
   })
 })

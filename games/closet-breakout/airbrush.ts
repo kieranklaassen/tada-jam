@@ -125,7 +125,6 @@ export class Stamps {
   private readonly made = new Map<string, { canvas: HTMLCanvasElement; box: Box }>()
 
   clear(scale: number): void { this.scale = scale; this.made.clear() }
-  has(name: string): boolean { return this.made.has(name) }
   /** Drops what no longer stands in the room, so that a long visit keeps to what it shows. */
   drop(prefix: string): void { for (const name of [...this.made.keys()]) if (name.startsWith(prefix)) this.made.delete(name) }
 

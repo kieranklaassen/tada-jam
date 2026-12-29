@@ -9,7 +9,7 @@ export const GROUND = 772
 const CLOSET = { w: 200, h: 262 } as const
 export const GOAT = { w: 74, h: 112 } as const
 
-type Ledge = { y: number; from: number; to: number }
+type Ledge = { y: number }
 type Place = { x: number; y: number; w: number; h: number; ledge: number }
 export type Layout = { size: number; goat: number; ledges: Ledge[]; places: Place[]; thick: number }
 
@@ -24,7 +24,7 @@ const PLAN = [
 
 function layoutOf(level: number): Layout {
   const plan = PLAN[level], rows = LEDGES[CLOSETS[level]]
-  const ledges = rows.map((_, r) => ({ y: GROUND - (rows.length - 1 - r) * plan.gap, from: 0, to: 1180 }))
+  const ledges = rows.map((_, r) => ({ y: GROUND - (rows.length - 1 - r) * plan.gap }))
   const places = rows.flatMap((count, r) => Array.from({ length: count }, (_, i) => ({
     x: 590 + plan.shift[r] + (i - (count - 1) / 2) * plan.step, y: ledges[r].y, w: CLOSET.w * plan.size, h: CLOSET.h * plan.size, ledge: r,
   })))

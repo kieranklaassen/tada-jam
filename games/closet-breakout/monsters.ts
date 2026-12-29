@@ -38,8 +38,8 @@ const BODY: readonly { box: Box; paint: (c: Ctx, color: string) => void }[] = [
   } },
 ]
 
-export function makeMonsters(stamps: Stamps, size: number, tag: string, who: Iterable<{ kind: number; coat: number }>): void {
-  for (const { kind, coat } of who) stamps.make(`${tag}monster-${kind}-${coat}`, BODY[kind].box, size, (c) => BODY[kind].paint(c, COATS[kind][coat]))
+export function makeMonsters(stamps: Stamps, size: number, who: Iterable<{ kind: number; coat: number }>): void {
+  for (const { kind, coat } of who) stamps.make(`monster-${kind}-${coat}`, BODY[kind].box, size, (c) => BODY[kind].paint(c, COATS[kind][coat]))
 }
 
 export type MonsterPose = {
@@ -56,7 +56,7 @@ export type MonsterPose = {
 }
 
 /** `worn` has a bit for each piece it took. */
-export function drawMonster(c: Ctx, stamps: Stamps, tag: string, kind: number, coat: number, p: MonsterPose, worn = 0): void {
+export function drawMonster(c: Ctx, stamps: Stamps, kind: number, coat: number, p: MonsterPose, worn = 0): void {
   const color = COATS[kind][coat], w = p.walking ? 1 : 0, wave = Math.sin(p.gait * Math.PI * 2)
   const eye = (x: number, y: number, r: number) => {
     const open = Math.max(0.08, p.open)
@@ -65,14 +65,14 @@ export function drawMonster(c: Ctx, stamps: Stamps, tag: string, kind: number, c
     c.fillStyle = '#24124a'; c.beginPath(); oval(x + p.look[0] * r * 0.4, y + p.look[1] * r * 0.4 * open, r * 0.46 * p.pupil, r * 0.5 * p.pupil * open)(c); c.fill()
     c.fillStyle = '#ffffff'; c.beginPath(); oval(x + p.look[0] * r * 0.4 - r * 0.16, y + p.look[1] * r * 0.4 - r * 0.18, r * 0.13)(c); c.fill()
   }
-  const piece = (i: number, x: number, y: number, turn: number, s = 1) => { if (!(worn & (1 << i))) return; c.save(); c.translate(x, y); c.rotate(turn); c.scale(s, s); stamps.put(c, `${tag}goat-${CLOTHES_PART[i]}`); c.restore() }
+  const piece = (i: number, x: number, y: number, turn: number, s = 1) => { if (!(worn & (1 << i))) return; c.save(); c.translate(x, y); c.rotate(turn); c.scale(s, s); stamps.put(c, `goat-${CLOTHES_PART[i]}`); c.restore() }
   c.save()
   if (kind === 0) {
     // It bounces, and squashes where it lands.
     const hop = w * Math.abs(Math.sin(p.gait * Math.PI)), flat = 1 - w * 0.2 * Math.max(0, 1 - hop * 2.4) + p.reach * 0.06 + Math.sin(p.time * 2.1) * 0.012
     c.translate(0, -hop * 46); c.rotate(w * wave * 0.1); c.scale(2 - flat, flat)
     if (p.reach > 0) limb(c, [36, -52, 62, -70, 66 + p.reach * 60, -62], 13, color)
-    stamps.put(c, `${tag}monster-0-${coat}`)
+    stamps.put(c, `monster-0-${coat}`)
     piece(1, -48, -34, 0.35, 1.05)
     piece(2, -34, -106, -0.7, 0.8)
     eye(-16, -84 - p.heard * 3, 19); eye(20, -88, 15)
@@ -93,7 +93,7 @@ export function drawMonster(c: Ctx, stamps: Stamps, tag: string, kind: number, c
       return [hx, hy]
     }
     hand(-1)
-    stamps.put(c, `${tag}monster-1-${coat}`)
+    stamps.put(c, `monster-1-${coat}`)
     piece(1, 0, -44, 0, 1.05)
     eye(-10, -108, 11); eye(12, -106, 11)
     const [hx, hy] = hand(1)
@@ -108,7 +108,7 @@ export function drawMonster(c: Ctx, stamps: Stamps, tag: string, kind: number, c
     }
     if (p.reach > 0) limb(c, [40, -58, 66, -96, 70 + p.reach * 70, -66], 13, color)
     c.translate(0, -30); c.scale(1 + wob, 1 - wob); c.translate(0, 30)
-    stamps.put(c, `${tag}monster-2-${coat}`)
+    stamps.put(c, `monster-2-${coat}`)
         eye(-20, -70, 11); eye(2, -78, 13); eye(24, -68, 10)
     piece(1, -52, -38, 0.3 + wob, 0.95)
     piece(2, 50, -52, -0.35 + wob, 0.9)

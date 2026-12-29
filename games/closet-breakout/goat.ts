@@ -63,8 +63,8 @@ const PARTS: Record<string, { box: Box; paint: (c: Ctx) => void }> = {
 function hoof(c: Ctx): void { solid(c, poly(-8, 26, 9, 26, 13, 37, -9, 37), [-9, 26, 22, 11], HOOF) }
 
 export const CLOTHES_PART = ['hat', 'coat', 'trousers'] as const
-export function makeGoat(stamps: Stamps, size: number, tag: string): void {
-  for (const [name, p] of Object.entries(PARTS)) stamps.make(`${tag}goat-${name}`, p.box, size, p.paint)
+export function makeGoat(stamps: Stamps, size: number): void {
+  for (const [name, p] of Object.entries(PARTS)) stamps.make(`goat-${name}`, p.box, size, p.paint)
 }
 
 export type GoatPose = {
@@ -82,8 +82,8 @@ export type GoatPose = {
 }
 
 /** `gone` has a bit for each piece the goat is without. */
-export function drawGoat(c: Ctx, stamps: Stamps, tag: string, p: GoatPose, gone: number): void {
-  const put = (name: string, x: number, y: number, turn = 0) => { c.save(); c.translate(x, y); if (turn) c.rotate(turn); stamps.put(c, `${tag}goat-${name}`); c.restore() }
+export function drawGoat(c: Ctx, stamps: Stamps, p: GoatPose, gone: number): void {
+  const put = (name: string, x: number, y: number, turn = 0) => { c.save(); c.translate(x, y); if (turn) c.rotate(turn); stamps.put(c, `goat-${name}`); c.restore() }
   const hat = !(gone & 1), coat = !(gone & 2), trousers = !(gone & 4)
   c.save()
   c.translate(0, -p.up)

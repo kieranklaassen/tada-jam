@@ -27,11 +27,12 @@ export class View {
   readonly stamps = new Stamps()
   private seen: Seen = [0, 0, 1180, 820]
   private room: unknown = null
+  /** Sized since the room was painted. */
+  private stale = true
   private planks: Plank[] = []
   private flying: { piece: number; age: number } | null = null
   private n = 0
   private finger: Point = { x: 590, y: 400 }
-  private pokes: boolean[] = []
   private house = -1
   private petals = Infinity
   private readonly hand: HandPose = { travel: 0, press: 0, opacity: 0 }
@@ -39,7 +40,7 @@ export class View {
   sized(scale: number, x: number, y: number, w: number, h: number): void {
     this.seen = [x, y, w, h]
     this.stamps.clear(scale)
-    this.room = null
+    this.stale = true
     this.house = -1
     const s = this.stamps
     for (let i = 0; i < THINGS; i++) s.make(`thing${i}`, THING_BOX, 1.15, (c) => paintThing(c, i))
@@ -52,8 +53,8 @@ export class View {
     DOORS.forEach((color, i) => s.make(`plank${i}`, PLANK_BOX, 1.3, (c) => paintPlank(c, color)))
     const all = [0, 1, 2].flatMap((kind) => [0, 1, 2].map((coat) => ({ kind, coat })))
     // The corridor is where the goat and the monsters are largest; every place draws them from these.
-    makeGoat(s, CORRIDOR.goat, '')
-    makeMonsters(s, 2, '', all)
+    makeGoat(s, CORRIDOR.goat)
+    makeMonsters(s, 2, all)
   }
 
   /** Paints the corridor and the garden of a house, once, behind the dark in which it is entered. */
@@ -68,10 +69,10 @@ export class View {
   /** Paints what a room needs, once. */
   private enter(p: Play): void {
     const { room, level } = p.world, s = this.stamps, size = p.layout.size
-    if (this.room === room) return
+    if (this.room === room && !this.stale) return
+    if (this.room !== room) this.planks = []
     this.room = room
-    this.planks = []
-    this.pokes = room.looks.map(() => false)
+    this.stale = false
     s.drop('room'); s.drop('shut'); s.drop('ajar'); s.drop('open'); s.drop('way')
     s.make('room', this.seen, 1, (c) => paintRoom(c, this.seen, level, p.world.house))
     for (const look of room.looks) {
@@ -92,7 +93,6 @@ export class View {
         this.planks.push({ x: at.x + (r(0.618) - 0.5) * 110 * size, y: at.y - (70 + r(0.414) * 140) * size, vx: (side * (60 + r(0.732) * 420) - r(0.271) * 160) * (0.5 + size / 2), vy: -(260 + r(0.337) * 520) * (0.6 + size / 2), turn: r(0.9) * 6, spin: (r(0.55) - 0.5) * 22, floor: at.y - 5 * size, age: 0, color: p.world.room.looks[e.closet].door, size: size * (0.6 + r(0.21) * 0.6) })
       }
     } else if (e.type === 'take') this.flying = { piece: e.piece, age: 0 }
-    else if (e.type === 'squirm') this.pokes[e.closet] = e.odd
     else if (e.type === 'outside') this.petals = 0
   }
 
@@ -117,7 +117,8 @@ export class View {
     else if (p.world.place === 'garden') eye = this.garden(c, p, guidance)
     else eye = this.inRoom(c, p, guidance)
     if (p.dark > 0) {
-      const far = 900 * (1 - ease(p.dark)), [x, y, w, h] = this.seen
+      // As large as it takes to clear the farthest corner, also when the goat is off the stage.
+      const [x, y, w, h] = this.seen, far = Math.hypot(Math.max(eye.x - x, x + w - eye.x), Math.max(eye.y - y, y + h - eye.y)) * (1 - ease(p.dark))
       c.fillStyle = NIGHT; c.beginPath(); c.rect(x, y, w, h); oval(eye.x, eye.y, Math.max(0.01, far))(c); c.fill('evenodd')
     }
   }
@@ -163,7 +164,7 @@ export class View {
     const eye = through >= 0 ? this.goThrough(c, p, l.places[through].x, l.places[through].y - 64 * size, size) : this.standing(c, p)
     for (const k of this.planks) { c.save(); c.globalAlpha = clamp((3 - k.age) * 2); this.put(c, `plank${k.color}`, k.x, k.y, k.size, k.turn); c.restore() }
     // What it is all for, until the first door breaks: the goat is thinking of it.
-    if (w.level === 0 && !p.busy && w.status.every((s) => s === SHUT)) this.put(c, 'wish', 98, 440 + Math.sin(p.time * 1.7) * 4, 1 + Math.sin(p.time * 2.3) * 0.015)
+    if (w.level === 0 && !p.busy && g.x < 130 && w.status.every((s) => s === SHUT)) this.put(c, 'wish', 98, 440 + Math.sin(p.time * 1.7) * 4, 1 + Math.sin(p.time * 2.3) * 0.015)
     if (guidance && !p.busy) this.show(c, p, guidance)
     return eye
   }
@@ -179,7 +180,7 @@ export class View {
     // The monster and its own closet, side by side: this is where they live.
     this.put(c, `shut${nameOf(look)}`, -38, 76, 0.58)
     c.translate(62, 78); c.scale(0.6, 0.6)
-    drawMonster(c, this.stamps, '', who.kind, who.coat, this.pose(p, { look: [-0.7, 0.1] }))
+    drawMonster(c, this.stamps, who.kind, who.coat, this.pose(p, { look: [-0.7, 0.1] }))
     c.restore()
   }
 
@@ -194,10 +195,10 @@ export class View {
   }
 
   private atHome(c: Ctx, p: Play, i: number): void {
-    const at = p.layout.places[i], size = p.layout.size, who = lodger(p.world, i), poke = p.bumped[i], odd = this.pokes[i]
+    const at = p.layout.places[i], size = p.layout.size, who = lodger(p.world, i), poke = p.bumped[i], odd = p.pokes[i] % 2 === 1
     const heard = p.bleated < 1.1 ? Math.sin(clamp(p.bleated / 1.1) * Math.PI) : 0
     c.save(); c.translate(at.x, at.y - 63 * size); c.scale(size * 1.06, size * 1.06)
-    drawMonster(c, this.stamps, '', who.kind, who.coat, this.pose(p, {
+    drawMonster(c, this.stamps, who.kind, who.coat, this.pose(p, {
       look: this.towards(at.x, at.y - at.h / 2, { x: p.goat.x, y: p.goat.y - 60 }), pupil: who.kind === 0 && odd ? 1.45 : 1,
       poked: who.kind === 1 ? (odd ? ease(poke * 5) : 1 - ease(poke * 5)) : clamp(1 - poke) * (odd ? 1 : -1), heard, open: who.kind === 0 && heard > 0.3 ? 0 : 1,
     }), p.world.worn[i])
@@ -225,7 +226,7 @@ export class View {
     const home = p.world.room.way === 0 ? 1 : 0, at = p.layout.places[home], who = lodger(p.world, home), side = home === 0 ? -1 : 1
     const walk = ease(t / 1.9), start = 590 + side * 720, into = clamp((t - 1.9) / 0.4), size = 1.75 * (1 - 0.12 * into)
     c.save(); c.translate(start + (at.x - start) * walk, GROUND - into * 60 * p.layout.size); c.scale(size, size)
-    drawMonster(c, this.stamps, '', who.kind, who.coat, this.pose(p, { walking: walk < 1, gait: t * 2.4, look: t > 1.2 && t < 1.7 ? [0, 0] : [-side * 0.8, 0] }))
+    drawMonster(c, this.stamps, who.kind, who.coat, this.pose(p, { walking: walk < 1, gait: t * 2.4, look: t > 1.2 && t < 1.7 ? [0, 0] : [-side * 0.8, 0] }))
     c.restore()
   }
 
@@ -234,7 +235,7 @@ export class View {
     const at = p.layout.places[i], g = p.goat, who = lodger(p.world, i), size = p.layout.goat * 1.12, fleeing = g.doing === 'flee'
     const out = spring(g.for * 1.5), x = fleeing ? at.x + g.face * (g.for * g.for) * 900 : at.x, y = at.y - (fleeing ? 0 : 62 * p.layout.size * (1 - clamp(g.for * 3)))
     c.save(); c.translate(x, y); c.scale(size * (fleeing ? 1 : 0.5 + 0.5 * (2 - out)), size * (fleeing ? 1 : 0.4 + 0.6 * out))
-    drawMonster(c, this.stamps, '', who.kind, who.coat, this.pose(p, { look: this.towards(at.x, at.y - 80, { x: g.x, y: g.y - 60 }), pupil: fleeing ? 1 : 0.7, reach: fleeing ? 0.5 : clamp(g.for * 2 - 0.8), walking: fleeing, gait: g.for * 3 }))
+    drawMonster(c, this.stamps, who.kind, who.coat, this.pose(p, { look: this.towards(at.x, at.y - 80, { x: g.x, y: g.y - 60 }), pupil: fleeing ? 1 : 0.7, reach: fleeing ? 0.5 : clamp(g.for * 2 - 0.8), walking: fleeing, gait: g.for * 3 }))
     c.restore()
   }
 
@@ -264,14 +265,14 @@ export class View {
       const floor = p.world.place === 'garden' ? GARDEN.y : p.layout.ledges.reduce((best, l) => (l.y >= g.y - 2 && l.y < best ? l.y : best), GROUND)
       this.put(c, 'shade', g.x + shift * g.face * s, floor - 1, s * 0.75)
       c.save(); c.translate(g.x + shift * g.face * s, g.y); c.scale(g.face * s, s)
-      drawGoat(c, this.stamps, '', pose, lost(p.world)); c.restore()
+      drawGoat(c, this.stamps, pose, lost(p.world)); c.restore()
     }
     return { x: g.x, y: g.y - 60 * s }
   }
   private goThrough(c: Ctx, p: Play, x: number, y: number, size: number): Point {
     const g = p.goat, t = ease(g.for / TIMES.enter), s = p.size * (1 - 0.55 * t), gy = g.y + (y - g.y) * t - Math.sin(t * Math.PI) * 50 * size
     c.save(); c.globalAlpha = 1 - clamp((t - 0.75) * 4); c.translate(g.x + (x - g.x) * t, gy); c.scale(g.face * s, s)
-    drawGoat(c, this.stamps, '', { ...this.goatPose(p), legs: [0.8, -0.6], arms: 2, lean: 0.3, squash: 1.05, look: [0.8, 0] }, lost(p.world)); c.restore()
+    drawGoat(c, this.stamps, { ...this.goatPose(p), legs: [0.8, -0.6], arms: 2, lean: 0.3, squash: 1.05, look: [0.8, 0] }, lost(p.world)); c.restore()
     return { x: g.x + (x - g.x) * t, y: gy - 50 * s }
   }
 
@@ -302,14 +303,14 @@ export class View {
     const monster = () => {
       this.put(c, 'shade', mx, y, 1.7)
       c.save(); c.translate(mx, y); c.scale(2 * flat, 2 * (2 - flat) * (hit ? 0.95 : 1))
-      drawMonster(c, this.stamps, '', who.kind, who.coat, this.pose(p, { walking: !ch.waiting && !hit, gait: ch.time * 1.93, look: [0.9, 0], reach: ch.phase === 'caught' ? 0 : near * 0.9, open: hit ? 0.15 : 1, pupil: hit ? 0.5 : 1 }), p.world.worn[ch.closet] & ~(this.flying ? 1 << this.flying.piece : 0))
+      drawMonster(c, this.stamps, who.kind, who.coat, this.pose(p, { walking: !ch.waiting && !hit, gait: ch.time * 1.93, look: [0.9, 0], reach: ch.phase === 'caught' ? 0 : near * 0.9, open: hit ? 0.15 : 1, pupil: hit ? 0.5 : 1 }), p.world.worn[ch.closet] & ~(this.flying ? 1 << this.flying.piece : 0))
       c.restore()
     }
     monster()
     if (!slam) {
       const ahead = ch.phase === 'caught' ? ch.for * ch.for * 520 : 0
       this.put(c, 'shade', gx + ahead, y, 1.3 * (1 - ch.up / 400))
-      c.save(); c.translate(gx + ahead, y - ch.up); c.scale(s, s); drawGoat(c, this.stamps, '', pose, lost(p.world)); c.restore()
+      c.save(); c.translate(gx + ahead, y - ch.up); c.scale(s, s); drawGoat(c, this.stamps, pose, lost(p.world)); c.restore()
     } else {
       c.save(); c.translate(door, y); c.scale(1.1 * Math.max(0.02, shut), 1.1); this.stamps.put(c, 'exitDoor'); c.restore()
     }
@@ -349,7 +350,7 @@ export class View {
     return eye
   }
 
-  /** The hand shows a move that is always there to make, never which closet: the picture and then both of two, or the goat that can be asked. Where the room itself is to be watched it stays away. */
+  /** The hand shows a move that is always there to make, never which closet: the picture in a room of two, or the goat that can be asked. Where the room itself is to be watched it stays away. */
   private show(c: Ctx, p: Play, guidance: Guidance): void {
     if (guidance.demo === null) return
     if (p.world.place === 'room' && p.world.room.asking === 'still') return
@@ -357,11 +358,8 @@ export class View {
     let at: Point
     if (p.world.place === 'garden') at = { x: GARDEN.doors[turn].x, y: GARDEN.y - 60 }
     else if (p.world.level === 0) {
-      // First the picture, which is where to look. Then one closet and the other in one showing, and never the monster's first.
-      if (turn === 0) { this.pointer(c, guidance.demo, { x: PORTRAIT.x + 40, y: PORTRAIT.y + 40 }); return }
-      const place = p.layout.places[guidance.demo < 0.5 ? p.world.room.way : 1 - p.world.room.way]
-      this.pointer(c, (guidance.demo * 2) % 1, { x: place.x, y: place.y - place.h * 0.4 })
-      return
+      // The picture is where to look. A hand on a closet would tell which one, or send a child to the monster; both glow.
+      at = { x: PORTRAIT.x + 40, y: PORTRAIT.y + 40 }
     } else at = { x: g.x, y: g.y - 60 * p.size }
     this.pointer(c, guidance.demo, at)
   }

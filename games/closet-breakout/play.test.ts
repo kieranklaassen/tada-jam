@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { makeRoom, same } from './closets'
 import { GARDEN, LAYOUTS } from './layout'
-import { AJAR, HIT, OPEN, Play, SHUT, TIMES, freshRoom, freshWorld, housesOutside, lost, type Event } from './play'
+import { AJAR, OPEN, Play, SHUT, TIMES, freshRoom, freshWorld, housesOutside, lost, type Event } from './play'
 import { makeRng } from './rng'
 import { CLOSETS, HOUSES, STIR } from './rules'
 import { deserialize, serialize } from './save'
@@ -130,7 +130,6 @@ describe('the run', () => {
       if (!on(p, 1.2).some((e) => e.type === 'trip')) clear += 0.01
     }
     expect(clear).toBeGreaterThan(0.22)
-    expect(HIT.high).toBeGreaterThan(0)
   })
   it('costs a hat, a coat and trousers, one a stumble, and then the same level begins again', () => {
     const p = at(2), before = p.world.room
@@ -225,10 +224,11 @@ describe('the save', () => {
   })
   it('opens a room from anything', () => {
     const good = serialize(at(2).world)
-    for (const bad of [null, 3, 'x', [], {}, { v: 9 }, { ...good, house: 'gone' }, { ...good, level: 77 }, { ...good, looks: ['12'] }, { ...good, looks: null }, { ...good, way: -1 }, { ...good, status: 'no', worn: 4 }, { ...good, looks: good.looks.map(() => good.looks[0]) }]) {
+    for (const bad of [null, 3, 'x', [], {}, { v: 9 }, { ...good, house: 'gone' }, { ...good, level: 77 }, { ...good, looks: ['12'] }, { ...good, looks: null }, { ...good, way: -1 }, { ...good, status: 'no', worn: 4 }, { ...serialize(at(0).world), looks: [serialize(at(0).world).looks[0], serialize(at(0).world).looks[0]] }, { ...good, looks: good.looks.map(() => good.looks[0]) }]) {
       const { world } = deserialize(bad, 9, makeRng(1)), was = world.level, p = new Play(world, makeRng(1), true)
       tap(p, world.room.way)
       on(p, 5, { until: () => p.world.level > was || p.world.place === 'garden' })
+      expect(p.world.level > was || p.world.place === 'garden').toBe(true)
       expect(world.room.looks.some((l) => !same(l, world.room.looks[0])) || world.room.asking === 'still').toBe(true)
     }
     expect(deserialize(null, 8, makeRng(1)).world.house).toBe(0)

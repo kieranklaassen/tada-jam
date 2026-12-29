@@ -105,7 +105,7 @@ No line and no steps. Every shape is a sprayed gradient inside a hard masked edg
 - **One goat.** White fur, pink coat, lime hat, blue trousers: no monster and no wall has that combination. Under it: spotted underpants.
 - **Three outlines.** A ball, a bean with arms to the floor, a bell on tentacles. Each comes in three colours, and none is seen before its door breaks, except in the first showing, on the portrait and as an eye in a crack.
 - **Eyes do the acting.** The goat has level pupils and looks at the finger; every monster looks at the goat.
-- **The hand** is a large pale hand. It shows only what can always be done: the portrait, and later both closets, in a room of two; the goat itself in larger rooms; both houses in the garden. In a still room it stays away, because the closets are to be watched. It never shows which closet.
+- **The hand** is a large pale hand. It shows only what can always be done: the portrait in a room of two, while both closets glow; the goat itself in larger rooms; both houses in the garden. In a still room it stays away, because the closets are to be watched. It never shows which closet.
 - **The want is a picture.** In a room of two the goat thinks of outside: grass, sun and a door with light in it.
 
 A bit like a platform game was the owner's steer. It is in the ledges, the bounce, the run and the bright colours. No character, sound, sign or shape comes from an existing game.
