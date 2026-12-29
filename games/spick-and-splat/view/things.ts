@@ -105,8 +105,9 @@ export function pairKnob(): Shape {
 }
 /** Four round trays on a stand, two above two. */
 export const TRAYS: Readonly<Record<'hair' | 'face' | 'clothes' | 'worn', At>> = { hair: [-0.47, 2.0, 0], face: [0.47, 2.0, 0], clothes: [-0.47, 0.72, 0], worn: [0.47, 0.72, 0] }
+/** Its foot leaves the bar under it room to ring. */
 export const rack = (): Shape => join([
-  paint(rod([0, -0.1, -0.62], [0, 1.72, -0.62], 0.08), C.wood, SATIN), paint(new THREE.CylinderGeometry(0.44, 0.52, 0.14, 20).translate(0, 0.07, -0.62), C.wood, SATIN),
+  paint(rod([0, 0.1, -0.62], [0, 1.72, -0.62], 0.08), C.wood, SATIN), paint(new THREE.CylinderGeometry(0.44, 0.52, 0.1, 20).translate(0, 0.095, -0.62), C.wood, SATIN),
   ...Object.values(TRAYS).flatMap(([x, y], i) => [paint(new THREE.CylinderGeometry(0.44, 0.4, 0.1, 24).translate(x, y - 0.5, 0), RAINBOW[[0, 5, 2, 3][i]]), paint(new THREE.CylinderGeometry(0.39, 0.39, 0.03, 24).translate(x, y - 0.435, 0), C.cream, FELT), paint(rod([0, y - 0.66, -0.62], [x, y - 0.56, 0], 0.05), C.wood, SATIN)]),
 ])
 
