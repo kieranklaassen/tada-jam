@@ -1,0 +1,16 @@
+use "../../../../kkfonie-instruments/keys/felt_upright.kkf"
+
+tempo 60bpm
+
+phrase every_third_key {
+  force 72%
+  note C#4 for 3 beats, held 65%
+  note E4 for 3 beats, held 65%
+  note G4 for 3 beats, held 65%
+  note A#4 for 3 beats, held 65%
+  note C#5 for 3 beats, held 65%
+  note E5 for 3 beats, held 65%
+  note G5 for 3 beats, held 65%
+}
+
+play felt_upright(every_third_key)

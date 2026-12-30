@@ -153,9 +153,11 @@ extension JamViewController: WKNavigationDelegate, WKUIDelegate {
 
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? { nil }
 
-    // No game uses the camera or the microphone, so no child is ever asked.
+    // A game may listen while the child holds it open (Δ6 in AGENTS.md). iOS itself asks once, in its own words and
+    // ours (NSMicrophoneUsageDescription); the page does not ask a second time. No game uses the camera.
     func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType, decisionHandler: @escaping @MainActor (WKPermissionDecision) -> Void) {
-        decisionHandler(.deny)
+        let ours = origin.protocol == BundleSchemeHandler.scheme
+        decisionHandler(ours && type == .microphone ? .grant : .deny)
     }
 }
 

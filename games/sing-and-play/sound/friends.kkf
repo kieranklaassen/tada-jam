@@ -1,0 +1,77 @@
+instrument bird(hz, force, held) {
+  voices 4
+  arrives = 1 - 0.09 * exp(0 - age / 35ms)
+  trembles = 1 + 0.012 * lag(held, 250ms) * sine(6.5Hz)
+  pitch = hz * arrives * trembles
+  whistle = sine(pitch) + 0.22 * sine(2 * pitch) + 0.06 * sine(3 * pitch)
+  breath = 0.05 * lowpass(noise(7), 5kHz, 0.7)
+  0.4 * force * adsr(held, 25ms, 200ms, 80%, 160ms) * (whistle + breath)
+}
+
+instrument wooden_tick(hz, force, held) {
+  voices 8
+  knock = if age < 2ms then force * noise(5) else 0
+  0.9 * (mode(knock, hz, 180ms) + 0.4 * mode(knock, hz * 2.76, 70ms)) * lag(held, 60ms)
+}
+
+instrument horn(hz, force, held) {
+  voices 4
+  opens = hz * (1 + 0.5 * (1 - exp(0 - age / 60ms)))
+  tone = sine(opens) + 0.4 * sine(2 * opens) + 0.25 * sine(3 * opens)
+  0.3 * force * adsr(held, 12ms, 120ms, 40%, 120ms) * tone
+}
+
+instrument horn_shuts(hz, force, held) {
+  voices 4
+  shuts = hz * (1 - 0.4 * (1 - exp(0 - age / 60ms)))
+  tone = sine(shuts) + 0.4 * sine(2 * shuts) + 0.25 * sine(3 * shuts)
+  0.3 * force * adsr(held, 12ms, 120ms, 30%, 120ms) * tone
+}
+
+tempo 60bpm
+
+phrase bird_sings {
+  force 80%
+  note E5 for 3 beats, held 25%
+  note C6 for 3 beats, held 25%
+}
+
+phrase horn_opens {
+  force 80%
+  note G4 for 1/2 beat, held 40%
+}
+
+phrase horn_closes {
+  force 80%
+  note D5 for 1/2 beat, held 40%
+}
+
+phrase thinking {
+  force 60%
+  note C5 for 1/4 beat
+  note G5 for 1/4 beat
+  note D5 for 1/4 beat
+  note A5 for 1/4 beat
+  note E5 for 1/4 beat
+  note B5 for 1/4 beat
+  force 85%
+  note C6 for 1/2 beat
+}
+
+phrase puzzled {
+  force 65%
+  note G4 for 1/3 beat, held 70%
+  note Eb4 for 2/3 beat, held 60%
+}
+
+phrase lever_clicks {
+  force 90%
+  note A5 for 1/2 beat
+}
+
+play bird(bird_sings)
+at 6 beats play horn(horn_opens)
+at 7 beats play horn_shuts(horn_closes)
+at 8 beats play wooden_tick(thinking)
+at 11 beats play horn(puzzled)
+at 13 beats play wooden_tick(lever_clicks)

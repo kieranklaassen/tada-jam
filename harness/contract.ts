@@ -7,7 +7,8 @@ import type { ComponentType } from 'react'
 // import changes. Keep this file free of JSX and Vite globals: the manifest
 // validator runs under plain Node.
 
-export const PERMISSIONS = ['storage', 'camera', 'creations', 'weather', 'ai'] as const
+/** 'microphone' is not in Tada's set yet: proposed as Δ6 (AGENTS.md). */
+export const PERMISSIONS = ['storage', 'camera', 'microphone', 'creations', 'weather', 'ai'] as const
 export type Permission = (typeof PERMISSIONS)[number]
 
 export const WINDOW_SHAPES = ['full', 'square'] as const
