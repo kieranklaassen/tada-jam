@@ -30,6 +30,10 @@ export function voiceOfEvent(e: Event, turn: number, kind: number, size: number)
     case 'hush': return [tone(660, 0.06, 0.5), tone(990, 0.04, 0.6, { delay: 0.12 })]
     case 'bounce': return step(kind, v)
     case 'trip': return [[noise(400, 0.22, 0.12), tone(180, 0.2, 0.16, { glideTo: 80 })], [tone(140, 0.24, 0.2, { glideTo: 60 }), noise(300, 0.12, 0.1)], [tone(1240, 0.12, 0.5), tone(1870, 0.07, 0.4), tone(700, 0.1, 0.2, { delay: 0.12 })], [noise(2400, 0.14, 0.06), ...bleat(700, 0.05, 0.1)], [0, 1, 2, 3].map((i) => noise(500 + i * 120, 0.13, 0.06, { delay: i * 0.06 }))][e.thing].map((n) => ({ ...n }))
+    case 'fall': return [tone(620 + v * 40, 0.13, 0.26, { wave: 'triangle', glideTo: 150 }), ...bleat(600, 0.04, 0.09), tone(100, 0.26, 0.2, { delay: 0.24, glideTo: 50 }), noise(300, 0.14, 0.12, { delay: 0.24 })]
+    case 'bonk': return [tone(980 + v * 70, 0.15, 0.6), tone(1470 + v * 70, 0.08, 0.5), tone(210, 0.18, 0.12, { glideTo: 110 }), ...[1, 2, 3].map((i) => tone(1960, 0.05 / i, 0.1, { delay: i * 0.13 }))]
+    case 'dress': return [noise(1600, 0.08, 0.24, { glideTo: 3600 }), ...[2, 4, 7].map((s, i) => tone(SCALE[s] * (1 + e.piece * 0.12), 0.09, 0.22, { wave: 'triangle', delay: 0.34 + i * 0.07 }))]
+    case 'beaten': return [...[7, 6, 4, 1].map((s, i) => tone(SCALE[s] / 2, 0.12, i === 3 ? 0.9 : 0.3, { wave: 'triangle', delay: 0.5 + i * 0.26, glideTo: (SCALE[s] / 2) * (i === 3 ? 0.9 : 0.98) })), ...growl(kind, 1.7)]
     case 'take': return [tone(500 + e.piece * 90, 0.14, 0.16, { wave: 'triangle', glideTo: 1100 }), noise(2600, 0.08, 0.12, { glideTo: 900 }), ...growl(kind, 0.16)]
     case 'caught': return [...bleat(640), ...[7, 5, 3, 1].map((s, i) => tone(SCALE[s] / 2, 0.11, 0.18, { wave: 'triangle', delay: 0.3 + i * 0.14 }))]
     case 'slam': return [tone(90, 0.32, 0.28, { glideTo: 42 }), noise(320, 0.26, 0.16), tone(200, 0.16, 0.14, { delay: 0.3, glideTo: 90 }), ...growl(kind, 0.42)]

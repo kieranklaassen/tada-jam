@@ -1,6 +1,6 @@
-import { FEATURES, FEATURE_NAMES, standsOut, type Look } from './closets'
+import { FEATURES, FEATURE_NAMES, PLANS, standsOut, type Look } from './closets'
 import { FIRST_VISIT } from './config'
-import { AJAR, OPEN, SHUT, freshRoom, freshWorld, lost, type Status, type World } from './play'
+import { ALL, AJAR, OPEN, SHUT, freshRoom, freshWorld, lost, type Status, type World } from './play'
 import type { Rng } from './rng'
 import { CLOSETS, CLOTHES, HOUSES, LEVELS } from './rules'
 
@@ -9,13 +9,13 @@ import { CLOSETS, CLOTHES, HOUSES, LEVELS } from './rules'
 // room is laid out again on the same level of the same house.
 
 const STATE_VERSION = 1
-export type Saved = { v: number; place: string; house: string; level: number; asking: string; looks: string[]; way: number; status: number[]; worn: number[]; folk: number; shown: boolean; jumped: boolean }
+export type Saved = { v: number; place: string; house: string; level: number; asking: string; looks: string[]; way: number; plan: number; status: number[]; worn: number[]; bare: number; beaten: boolean; folk: number; shown: boolean; jumped: boolean }
 
 export function serialize(w: World): Saved {
   return {
     v: STATE_VERSION, place: w.place, house: HOUSES[w.house].id, level: w.level, asking: w.room.asking,
     looks: w.room.looks.map((l) => FEATURE_NAMES.map((f) => l[f]).join('')),
-    way: w.room.way, status: [...w.status], worn: [...w.worn], folk: w.folk, shown: w.shown, jumped: w.jumped,
+    way: w.room.way, plan: w.room.plan, status: [...w.status], worn: [...w.worn], bare: w.bare, beaten: w.beaten, folk: w.folk, shown: w.shown, jumped: w.jumped,
   }
 }
 
@@ -37,22 +37,25 @@ export function deserialize(raw: unknown, age: number | null, rng: Rng): { world
   world.jumped = raw.jumped === true
   world.place = raw.place === 'garden' ? 'garden' : 'room'
   const level = whole(raw.level, LEVELS) ? raw.level : 0
-  const [asking] = HOUSES[world.house].levels[level]
+  // Any way of asking that some house has here, so that a room saved before the table changed is still found.
+  const asking = [...HOUSES.map((h) => h.levels[level][0]), ...(level > 0 ? ['odd' as const] : [])].find((a) => a === raw.asking)
   const n = CLOSETS[level]
   const looks = Array.isArray(raw.looks) ? raw.looks.map(lookOf) : []
-  const sound = known >= 0 && raw.asking === asking && looks.length === n && looks.every((l) => l !== null) && whole(raw.way, n)
+  const sound = known >= 0 && asking !== undefined && looks.length === n && looks.every((l) => l !== null) && whole(raw.way, n)
   if (sound) {
     world.level = level
-    world.room = { asking, looks: looks as Look[], way: raw.way as number }
+    world.room = { asking, looks: looks as Look[], way: raw.way as number, plan: whole(raw.plan, PLANS) ? raw.plan : 0 }
     const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : [])
     world.status = world.room.looks.map((_, i): Status => { const s = list(raw.status)[i]; return i !== world.room.way && (s === AJAR || s === OPEN) ? s : SHUT })
     world.worn = world.room.looks.map((_, i) => { const s = list(raw.worn)[i]; return world.status[i] === OPEN && whole(s, 1 << CLOTHES.length) ? s : 0 })
     world.folk = whole(raw.folk, 1000) ? raw.folk : 0
-    if (world.place === 'garden') world.worn = world.worn.map(() => 0)
+    world.bare = whole(raw.bare, ALL + 1) ? raw.bare : 0
   }
+  // Out in the garden it wears everything, or nothing.
+  if (world.place === 'garden') { world.beaten = raw.beaten === true; world.bare = world.beaten ? ALL : 0; world.worn = world.worn.map(() => 0) }
   // A room nobody could solve, or a goat with nothing left to lose, is a damaged one too.
-  const anew = !sound || lost(world) === (1 << CLOTHES.length) - 1 || (asking !== 'still' && (standsOut(world.room).length !== 1 || standsOut(world.room)[0] !== world.room.way))
-  if (anew) freshRoom(world, level, rng)
+  const anew = !sound || (world.place === 'room' && lost(world) === ALL) || (asking !== 'still' && (standsOut(world.room).length !== 1 || standsOut(world.room)[0] !== world.room.way))
+  if (anew) { freshRoom(world, level, rng); if (world.place === 'room' && world.bare === ALL) world.bare = 0 }
   return { world, found: true, anew }
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BY_SIZE, FACES, LEDGES, differences, makeRoom, same, standsOut } from './closets'
+import { BY_SIZE, FACES, ROWS, differences, makeRoom, same, standsOut } from './closets'
 import { CLOSETS, HOUSES, LEVELS } from './rules'
 
 const every = (f: (house: number, level: number, seed: number) => void) => {
@@ -9,7 +9,7 @@ const every = (f: (house: number, level: number, seed: number) => void) => {
 describe('a room', () => {
   it('has twice the closets of the one before', () => {
     for (let i = 1; i < LEVELS; i++) expect(CLOSETS[i]).toBe(CLOSETS[i - 1] * 2)
-    for (const n of CLOSETS) expect(LEDGES[n].reduce((a, b) => a + b)).toBe(n)
+    for (const n of CLOSETS) for (const rows of ROWS[n]) expect(rows.reduce((a, b) => a + b)).toBe(n)
   })
   it('has exactly one closet that stands out, and it is the way on', () => {
     every((h, l, s) => {
@@ -19,13 +19,19 @@ describe('a room', () => {
       else expect(room.looks.every((x) => same(x, room.looks[0]))).toBe(true)
     })
   })
-  it('makes the difference the size its house asks for, and one that can be seen', () => {
+  it('is laid out in many ways, and asks what its house or the next one asks', () => {
+    const plans = new Set(Array.from({ length: 200 }, (_, s) => makeRoom(1, 3, s).plan)), asked = new Set(Array.from({ length: 200 }, (_, s) => makeRoom(1, 3, s).asking))
+    expect(plans.size).toBeGreaterThan(190)
+    expect(asked).toEqual(new Set(['pattern', 'odd']))
+    expect(makeRoom(1, 0, 4).plan).toBe(0)
+  })
+  it('makes the difference the size its house or the next asks for, and one that can be seen', () => {
     every((h, l, s) => {
-      const room = makeRoom(h, l, s), [asking, size] = HOUSES[h].levels[l]
-      if (asking === 'still') return
+      const room = makeRoom(h, l, s), sizes = [h, Math.min(HOUSES.length - 1, h + 1)].map((k) => HOUSES[k].levels[l]).filter(([asking]) => asking === room.asking).map(([, size]) => size)
+      if (room.asking === 'still') return
       const nearest = room.looks.filter((o) => !same(o, room.looks[room.way])).map((o) => differences(o, room.looks[room.way])).sort((a, b) => a.length - b.length)[0]
       expect(nearest).toHaveLength(1)
-      expect(BY_SIZE[size]).toContain(nearest[0])
+      expect(sizes.flatMap((size) => BY_SIZE[size])).toContain(nearest[0])
       if (nearest[0] === 'turn') expect(FACES.has(room.looks[room.way].hole)).toBe(true)
     })
   })
